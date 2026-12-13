@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Abre o app num emulador e tira prints das telas principais (usado pelo workflow "Screenshots").
+set -u
+APK=app/build/outputs/apk/debug/app-debug.apk
+PKG=com.escala.despertador
+OUT=shots
+mkdir -p "$OUT"
+
+adb wait-for-device
+adb shell settings put system time_12_24 24
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb install -r "$APK"
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow || true
+
+shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "print: $1"; }
+
+# Acha o centro de um elemento pelo texto (via uiautomator).
+find_text() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  python3 - "$1" <<'PY'
+import re, sys
+t = sys.argv[1]
+x = open('/tmp/ui.xml', encoding='utf-8').read()
+for m in re.finditer(r'<node [^>]*>', x):
+    n = m.group(0)
+    if f'text="{t}"' in n:
+        a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
+        print((a + c) // 2, (b + d) // 2)
+        break
+PY
+}
+tap_text() {
+  for _ in 1 2 3 4 5 6 7 8; do
+    xy=$(find_text "$1")
+    if [ -n "$xy" ]; then adb shell input tap $xy; return 0; fi
+    adb shell input swipe 540 1700 540 900 300; sleep 1
+  done
+  echo "nao achei: $1"; return 1
+}
+scroll_top() { for _ in 1 2 3 4; do adb shell input swipe 540 600 540 2000 150; done; sleep 1; }
+
+# 1. Primeira abertura (boas-vindas)
+adb shell am start -n $PKG/.MainActivity
+shot 1-boas-vindas 6
+adb shell am force-stop $PKG
+
+# 2. Configura uma escala de exemplo: plantão hoje 07:00, alarme 05:30, 2 FTs e 1 plantão sem alarme
+TODAY=$(( $(adb shell date +%s | tr -d '\r') / 86400 ))
+cat > /tmp/despertador.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="enabled" value="true" />
+    <long name="refDate" value="$TODAY" />
+    <int name="shiftStart" value="25200" />
+    <int name="alarmTime" value="19800" />
+    <set name="extra">
+        <string>$((TODAY + 3))</string>
+        <string>$((TODAY + 7))</string>
+    </set>
+    <set name="skipped">
+        <string>$((TODAY + 4))</string>
+    </set>
+</map>
+XML
+adb push /tmp/despertador.xml /data/local/tmp/despertador.xml
+adb shell chmod 644 /data/local/tmp/despertador.xml
+adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/despertador.xml shared_prefs/despertador.xml'"
+
+adb shell am start -n $PKG/.MainActivity
+shot 2-inicio 6
+adb shell input swipe 540 1900 540 700 400
+shot 3-escala 2
+adb shell input swipe 540 1900 540 700 400
+shot 4-som 2
+adb shell input swipe 540 1900 540 400 400
+shot 5-proximos 2
+
+# 3. Calendário de FT
+scroll_top
+tap_text "Vários dias" && shot 6-calendario-ft 3
+adb shell input keyevent KEYCODE_BACK; sleep 1
+
+# 4. Ações de um dia (toque no "hoje" da faixa)
+scroll_top
+tap_text "hoje" && shot 7-acoes-do-dia 3
+adb shell input keyevent KEYCODE_BACK; sleep 1
+
+# 5. Tela do alarme (botão Testar)
+tap_text "Testar o alarme" && shot 8-alarme 4
+adb shell am stopservice -n $PKG/.AlarmService >/dev/null 2>&1 || true
+ls -la "$OUT"

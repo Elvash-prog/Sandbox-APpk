@@ -1,34 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Despertador 12x36</string>
-    <string name="tagline">Toca só nos dias de plantão. Um sim, um não.</string>
+
+    <!-- Cabeçalho -->
+    <string name="greeting_work">Hoje é dia de plantão 💪</string>
+    <string name="greeting_ft">Hoje tem FT 💪</string>
+    <string name="greeting_off">Hoje é folga, aproveite 😌</string>
+    <string name="greeting_setup">Toca só nos dias de plantão.</string>
+
+    <!-- Primeira configuração -->
+    <string name="setup_title">Vamos configurar</string>
+    <string name="setup_text">Quando é o seu próximo plantão? A partir dele o app calcula todos os outros, dia sim, dia não.</string>
+    <string name="today">Hoje</string>
+    <string name="tomorrow">Amanhã</string>
+    <string name="other_day">Outro dia</string>
+
+    <!-- Cartão principal -->
     <string name="next_alarm">Próximo alarme</string>
     <string name="enabled">Alarme ligado</string>
     <string name="alarm_off">Desligado</string>
-    <string name="not_configured">Configure a escala abaixo</string>
-    <string name="next_detail">%1$s · plantão às %2$s · %3$s</string>
+    <string name="alarm_off_hint">Ligue para tocar nos dias de plantão</string>
+    <string name="no_alarm">Sem alarmes</string>
+    <string name="hero_date">%1$s · daqui a %2$s</string>
+    <string name="chip_shift">%1$s Plantão às %2$s</string>
+    <string name="chip_ft">⭐ FT às %1$s</string>
 
-    <string name="section_scale">Minha escala</string>
-    <string name="row_ref">Um dia de plantão: %1$s</string>
-    <string name="row_ref_unset">Um dia de plantão: toque para escolher</string>
-    <string name="today_work">Hoje é plantão</string>
-    <string name="tomorrow_work">Amanhã é plantão</string>
-    <string name="row_shift">Início do plantão: %1$s</string>
-    <string name="row_alarm">Horário do alarme: %1$s</string>
-    <string name="row_alarm_eve">Horário do alarme: %1$s (na véspera)</string>
+    <!-- Próximos dias -->
+    <string name="section_days">Seus próximos dias</string>
+    <string name="days_hint">Toque num dia para pular o alarme ou marcar FT.</string>
+    <string name="label_shift">plantão</string>
+    <string name="label_ft">FT</string>
+    <string name="label_off">folga</string>
+    <string name="label_skipped">pulado</string>
+    <string name="legend_shift">Plantão</string>
+    <string name="legend_ft">FT</string>
+    <string name="legend_off">Folga</string>
+    <string name="legend_skipped">Sem alarme</string>
+
+    <!-- Ações de um dia -->
+    <string name="day_title_shift">%1$s · plantão</string>
+    <string name="day_title_ft">%1$s · FT</string>
+    <string name="day_title_off">%1$s · folga</string>
+    <string name="action_skip">🔕  Não tocar neste plantão</string>
+    <string name="action_unskip">🔔  Voltar a tocar neste plantão</string>
+    <string name="action_add_ft">⭐  Vou trabalhar (marcar FT)</string>
+    <string name="action_remove_ft">✖  Desmarcar a FT</string>
+    <string name="past_day">Esse dia já passou.</string>
+
+    <!-- Escala -->
+    <string name="section_scale">Escala</string>
+    <string name="row_ref">Dia de plantão</string>
+    <string name="row_ref_value">Próximo: %1$s</string>
+    <string name="row_shift">Início do plantão</string>
+    <string name="row_alarm">Horário do alarme</string>
+    <string name="alarm_before">%1$s antes do plantão</string>
+    <string name="alarm_eve">na véspera, %1$s antes</string>
+    <string name="day_shift">☀️ Diurno</string>
+    <string name="night_shift">🌙 Noturno</string>
     <string name="pick_ref_title">Escolha qualquer dia em que você trabalha</string>
 
-    <string name="section_ft">FT (plantão extra)</string>
-    <string name="ft_none">Nenhuma FT marcada. Marque os dias de folga em que você vai trabalhar: o alarme toca neles no mesmo horário e depois a escala segue normal.</string>
-    <string name="ft_summary">%1$d FT(s) marcada(s): %2$s</string>
-    <string name="ft_tomorrow">FT amanhã</string>
-    <string name="ft_day">Escolher dias…</string>
-    <string name="ft_cal_legend">Toque nos dias de folga para marcar ou desmarcar FT. Dias com contorno já são plantão normal.</string>
+    <!-- FT -->
+    <string name="section_ft">FT · plantão extra</string>
+    <string name="ft_none">Vai cobrir alguém? Marque os dias de folga em que vai trabalhar. O alarme toca neles no mesmo horário e depois a escala segue normal.</string>
+    <string name="ft_summary">⭐ %1$d FT(s) marcada(s)\n%2$s</string>
+    <string name="ft_tomorrow">Amanhã</string>
+    <string name="ft_day">Vários dias</string>
+    <string name="ft_period">Período</string>
+    <string name="ft_clear">Remover todas as FTs</string>
+    <string name="ft_cal_legend">Toque nos dias de folga para marcar ou desmarcar FT. Dias com contorno já são plantão.</string>
     <string name="ft_cal_count">%1$d FT(s) selecionada(s)</string>
     <string name="ft_cal_shift_day">Esse dia já é plantão normal.</string>
-    <string name="save">Salvar</string>
-    <string name="ft_period">FT num período…</string>
-    <string name="ft_clear">Remover FTs</string>
     <string name="ft_pick_start">Primeiro dia do período</string>
     <string name="ft_pick_end">Último dia do período</string>
     <string name="ft_already_shift">%1$s já é dia de plantão normal.</string>
@@ -36,33 +77,43 @@
     <string name="ft_period_none">Todos os dias desse período já são plantão normal.</string>
     <string name="ft_period_invalid">O último dia precisa ser depois do primeiro (máximo de 366 dias).</string>
     <string name="ft_clear_confirm">Remover todas as FTs marcadas? A escala volta ao normal.</string>
-    <string name="ft_removed">FT de %1$s removida.</string>
+    <string name="ft_removed">FT de %1$s desmarcada.</string>
+    <string name="save">Salvar</string>
     <string name="yes_remove">Remover</string>
     <string name="cancel">Cancelar</string>
 
-    <string name="section_sound">Som</string>
-    <string name="row_ringtone">Toque: %1$s</string>
-    <string name="row_snooze">Soneca: %1$d minutos</string>
+    <!-- Som -->
+    <string name="section_sound">Som e soneca</string>
+    <string name="row_ringtone">Toque</string>
+    <string name="row_snooze">Soneca</string>
+    <string name="snooze_value">%1$d minutos</string>
     <string name="vibrate">Vibrar</string>
-    <string name="test_alarm">Testar o alarme agora</string>
+    <string name="vibrate_value">Junto com o som</string>
+    <string name="test_alarm">Testar o alarme</string>
+    <string name="test_alarm_value">Toca agora para você conferir</string>
 
-    <string name="section_upcoming">Próximos plantões</string>
-    <string name="upcoming_hint">Toque num plantão para pular o alarme (férias, troca, folga extra). Toque numa FT para desmarcá-la.</string>
-    <string name="ft_tag">FT</string>
-    <string name="skipped_tag">PULADO</string>
+    <!-- Lista -->
+    <string name="section_upcoming">Próximos alarmes</string>
+    <string name="up_shift">Plantão às %1$s</string>
+    <string name="up_ft">FT às %1$s</string>
+    <string name="up_alarm">Alarme %1$s</string>
+    <string name="up_skipped">Não vai tocar</string>
 
+    <!-- Tela do alarme -->
     <string name="channel_name">Alarme tocando</string>
     <string name="ringing_title">Hora do plantão!</string>
     <string name="ringing_text">Toque para abrir</string>
+    <string name="ringing_kind_shift">Hora do plantão</string>
+    <string name="ringing_kind_ft">Hora da FT</string>
     <string name="ringing_subtitle">Plantão às %1$s</string>
     <string name="snooze">Soneca</string>
-    <string name="snooze_minutes">Soneca (%1$d min)</string>
+    <string name="snooze_minutes">😴  Soneca · %1$d min</string>
     <string name="dismiss">Desligar</string>
 
-    <string name="warn_notif">O app precisa da permissão de notificações para o alarme aparecer.</string>
+    <!-- Avisos -->
+    <string name="warn_notif">Permita as notificações para o alarme aparecer.</string>
     <string name="warn_exact">O Android está bloqueando alarmes no horário exato. Libere \"Alarmes e lembretes\".</string>
     <string name="warn_fullscreen">Libere a tela cheia para o alarme aparecer por cima do bloqueio.</string>
     <string name="fix">Resolver</string>
-
-    <string name="in_time">em %1$s</string>
+    <string name="not_configured">Primeiro diga quando é o seu plantão.</string>
 </resources>

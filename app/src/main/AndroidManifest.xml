@@ -34,6 +34,7 @@
             android:exported="false"
             android:launchMode="singleInstance"
             android:showWhenLocked="true"
+            android:theme="@style/AlarmTheme"
             android:turnScreenOn="true"
             android:taskAffinity="" />
 

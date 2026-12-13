@@ -75,7 +75,8 @@ class FtCalendarDialog(
         })
         counter = TextView(activity).apply {
             textSize = 14f
-            setTextColor(color(R.color.accent))
+            setTextColor(color(R.color.ft))
+            setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(6), 0, 0)
         }
         root.addView(counter)
@@ -126,20 +127,26 @@ class FtCalendarDialog(
             textSize = 15f
             if (!inMonth) return@apply // células fora do mês ficam vazias
             text = date.dayOfMonth.toString()
-            if (date == today) setTypeface(typeface, Typeface.BOLD)
+            if (date == today) {
+                setTypeface(typeface, Typeface.BOLD)
+                paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+            }
 
             val bg = GradientDrawable().apply { shape = GradientDrawable.OVAL }
             when {
                 isFt -> {
-                    bg.setColor(color(R.color.accent))
-                    setTextColor(color(R.color.on_accent))
+                    bg.setColor(color(R.color.ft))
+                    setTextColor(color(R.color.on_ft))
                     setTypeface(typeface, Typeface.BOLD)
                 }
                 shift -> {
-                    bg.setStroke(dp(2), color(R.color.muted))
-                    setTextColor(color(R.color.muted))
+                    bg.setStroke(dp(2), color(R.color.accent))
+                    setTextColor(color(R.color.accent))
                 }
-                else -> setTextColor(color(R.color.text))
+                else -> {
+                    bg.setColor(color(R.color.surface2))
+                    setTextColor(color(R.color.text))
+                }
             }
             background = bg
             if (past) alpha = 0.35f

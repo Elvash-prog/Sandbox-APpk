@@ -1,12 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#101418</color>
-    <color name="card">#1B2128</color>
-    <color name="divider">#2A323B</color>
-    <color name="text">#ECEFF3</color>
-    <color name="muted">#8B95A1</color>
-    <color name="accent">#FFB347</color>
-    <color name="on_accent">#1A1205</color>
-    <color name="on_accent_muted">#5C4318</color>
+    <!-- Fundo e superfícies -->
+    <color name="bg">#0D1117</color>
+    <color name="surface">#161B23</color>
+    <color name="surface2">#1F2631</color>
+    <color name="divider">#262E3A</color>
+    <color name="text">#EEF1F5</color>
+    <color name="muted">#8A94A3</color>
+    <color name="faint">#4A5363</color>
+
+    <!-- Destaque: plantão (âmbar) -->
+    <color name="accent">#FFB547</color>
+    <color name="accent2">#FF8A3D</color>
+    <color name="accent_soft">#33FFB547</color>
+    <color name="on_accent">#1C1206</color>
+    <color name="on_accent_muted">#6B4A1A</color>
+
+    <!-- FT (violeta) e pulado (coral) -->
+    <color name="ft">#A78BFA</color>
+    <color name="ft_soft">#33A78BFA</color>
+    <color name="on_ft">#150D2E</color>
     <color name="skipped">#FF6B6B</color>
+    <color name="skipped_soft">#33FF6B6B</color>
+
+    <!-- Legado (usado por telas antigas) -->
+    <color name="card">#161B23</color>
 </resources>

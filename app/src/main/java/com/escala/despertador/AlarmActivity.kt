@@ -1,5 +1,8 @@
 package com.escala.despertador
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
@@ -8,11 +11,16 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
 import android.widget.TextView
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Tela cheia que aparece por cima do bloqueio quando o alarme toca. */
 class AlarmActivity : Activity() {
@@ -33,9 +41,22 @@ class AlarmActivity : Activity() {
         setContentView(R.layout.activity_alarm)
 
         val prefs = Prefs(this)
-        findViewById<TextView>(R.id.clock).text = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+        val hhmm = DateTimeFormatter.ofPattern("HH:mm")
+        val br = Locale("pt", "BR")
+        findViewById<TextView>(R.id.clock).text = LocalTime.now().format(hhmm)
+        findViewById<TextView>(R.id.date).text =
+            LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", br)).replaceFirstChar { it.titlecase(br) }
         findViewById<TextView>(R.id.subtitle).text =
-            getString(R.string.ringing_subtitle, prefs.shiftStart.format(DateTimeFormatter.ofPattern("HH:mm")))
+            getString(R.string.ringing_subtitle, prefs.shiftStart.format(hhmm))
+        findViewById<TextView>(R.id.kind).setText(if (isFt(prefs)) R.string.ringing_kind_ft else R.string.ringing_kind_shift)
+
+        pulse(findViewById(R.id.pulseOuter), 0L)
+        pulse(findViewById(R.id.pulseInner), 600L)
+        ObjectAnimator.ofFloat(findViewById(R.id.bell), View.ROTATION, -12f, 12f).apply {
+            duration = 140; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+            start()
+        }
 
         findViewById<Button>(R.id.snooze).apply {
             text = getString(R.string.snooze_minutes, prefs.snoozeMinutes)
@@ -52,6 +73,27 @@ class AlarmActivity : Activity() {
             registerReceiver(closer, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(closer, filter)
+        }
+    }
+
+    /** É FT? Procura o plantão cujo alarme acabou de tocar (até 1h atrás). */
+    private fun isFt(prefs: Prefs): Boolean {
+        val sched = prefs.schedule()
+        val now = LocalDateTime.now()
+        return (-1L..1L).map { LocalDate.now().plusDays(it) }
+            .filter { sched.hasShift(it) }
+            .map { sched.shiftOn(it) }
+            .firstOrNull { !it.alarm.isAfter(now.plusMinutes(1)) && it.alarm.isAfter(now.minusHours(1)) }
+            ?.extra ?: false
+    }
+
+    private fun pulse(v: View, delay: Long) {
+        val sx = PropertyValuesHolder.ofFloat(View.SCALE_X, 0.6f, 1.15f)
+        val sy = PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.6f, 1.15f)
+        val a = PropertyValuesHolder.ofFloat(View.ALPHA, 1f, 0f)
+        ObjectAnimator.ofPropertyValuesHolder(v, sx, sy, a).apply {
+            duration = 1600; startDelay = delay; repeatCount = ValueAnimator.INFINITE
+            start()
         }
     }
 

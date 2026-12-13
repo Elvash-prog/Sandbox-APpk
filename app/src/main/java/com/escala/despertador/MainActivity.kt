@@ -2,27 +2,37 @@ package com.escala.despertador
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.NotificationManager
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 class MainActivity : Activity() {
@@ -30,37 +40,45 @@ class MainActivity : Activity() {
     private val br = Locale("pt", "BR")
     private val hhmm = DateTimeFormatter.ofPattern("HH:mm")
     private val dayFmt = DateTimeFormatter.ofPattern("EEE, dd/MM", br)
-    private val fullDayFmt = DateTimeFormatter.ofPattern("EEEE, dd/MM/yyyy", br)
+    private val weekdayFmt = DateTimeFormatter.ofPattern("EEE", br)
+    private val longDayFmt = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", br)
+    private val ddmm = DateTimeFormatter.ofPattern("dd/MM")
+    private val ticker = Handler(Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            changed()
+            ticker.postDelayed(this, 30_000)
+        }
+    }
+
+    // Linhas de configuração (criadas uma vez, atualizadas em render()).
+    private lateinit var rowRef: View
+    private lateinit var rowShift: View
+    private lateinit var rowAlarm: View
+    private lateinit var rowTone: View
+    private lateinit var rowSnooze: View
+    private lateinit var vibrateSwitch: Switch
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         prefs = Prefs(this)
 
+        buildRows()
+        buildLegend()
+
         findViewById<Switch>(R.id.enabled).setOnCheckedChangeListener { _, on ->
             if (on != prefs.enabled) { prefs.enabled = on; changed() }
         }
-        findViewById<Switch>(R.id.vibrate).setOnCheckedChangeListener { _, on -> prefs.vibrate = on }
 
-        findViewById<View>(R.id.rowRef).setOnClickListener { pickReferenceDate() }
-        findViewById<View>(R.id.todayWork).setOnClickListener { setReference(LocalDate.now()) }
-        findViewById<View>(R.id.tomorrowWork).setOnClickListener { setReference(LocalDate.now().plusDays(1)) }
-        findViewById<View>(R.id.rowShift).setOnClickListener {
-            pickTime(prefs.shiftStart) { prefs.shiftStart = it; changed() }
-        }
-        findViewById<View>(R.id.rowAlarm).setOnClickListener {
-            pickTime(prefs.alarmTime) { prefs.alarmTime = it; changed() }
-        }
+        findViewById<View>(R.id.setupToday).setOnClickListener { setReference(LocalDate.now()) }
+        findViewById<View>(R.id.setupTomorrow).setOnClickListener { setReference(LocalDate.now().plusDays(1)) }
+        findViewById<View>(R.id.setupOther).setOnClickListener { pickReferenceDate() }
+
         findViewById<View>(R.id.ftTomorrow).setOnClickListener { addFt(LocalDate.now().plusDays(1)) }
         findViewById<View>(R.id.ftDay).setOnClickListener { openFtCalendar() }
         findViewById<View>(R.id.ftPeriod).setOnClickListener { pickFtPeriod() }
         findViewById<View>(R.id.ftClear).setOnClickListener { confirmClearFt() }
-        findViewById<View>(R.id.rowSnooze).setOnClickListener { pickSnooze() }
-        findViewById<View>(R.id.rowRingtone).setOnClickListener { pickRingtone() }
-        findViewById<View>(R.id.test).setOnClickListener {
-            AlarmService.start(this)
-            startActivity(Intent(this, AlarmActivity::class.java))
-        }
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -71,12 +89,21 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        changed()
+        ticker.removeCallbacks(tick)
+        tick.run() // reagenda, redesenha e atualiza a contagem a cada 30 s
+    }
+
+    override fun onPause() {
+        ticker.removeCallbacks(tick)
+        super.onPause()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         changed()
     }
+
+    /** Reagenda o alarme e redesenha a tela. */
+    private fun changed() = render(AlarmScheduler.reschedule(this))
 
     private fun setReference(date: LocalDate) {
         prefs.referenceDate = date
@@ -84,102 +111,333 @@ class MainActivity : Activity() {
         changed()
     }
 
-    /** Reagenda o alarme e redesenha a tela. */
-    private fun changed() {
-        val next = AlarmScheduler.reschedule(this)
-        render(next)
+    // ---------------------------------------------------------------- montagem
+
+    private fun buildRows() {
+        val scale = findViewById<LinearLayout>(R.id.scaleCard)
+        rowRef = settingRow(scale, R.drawable.ic_event, R.string.row_ref) { pickReferenceDate() }
+        divider(scale)
+        rowShift = settingRow(scale, R.drawable.ic_work, R.string.row_shift) {
+            pickTime(prefs.shiftStart) { prefs.shiftStart = it; changed() }
+        }
+        divider(scale)
+        rowAlarm = settingRow(scale, R.drawable.ic_alarm_tint, R.string.row_alarm) {
+            pickTime(prefs.alarmTime) { prefs.alarmTime = it; changed() }
+        }
+
+        val sound = findViewById<LinearLayout>(R.id.soundCard)
+        rowTone = settingRow(sound, R.drawable.ic_music, R.string.row_ringtone) { pickRingtone() }
+        divider(sound)
+        rowSnooze = settingRow(sound, R.drawable.ic_snooze, R.string.row_snooze) { pickSnooze() }
+        divider(sound)
+        vibrateSwitch = Switch(this).apply {
+            setOnCheckedChangeListener { _, on -> prefs.vibrate = on }
+        }
+        val rowVibrate = settingRow(sound, R.drawable.ic_vibrate, R.string.vibrate, vibrateSwitch) { vibrateSwitch.toggle() }
+        rowVibrate.findViewById<TextView>(R.id.value).setText(R.string.vibrate_value)
+        divider(sound)
+        settingRow(sound, R.drawable.ic_play, R.string.test_alarm) {
+            AlarmService.start(this)
+            startActivity(Intent(this, AlarmActivity::class.java))
+        }.findViewById<TextView>(R.id.value).setText(R.string.test_alarm_value)
     }
+
+    private fun settingRow(parent: LinearLayout, icon: Int, title: Int, end: View? = null, onClick: () -> Unit): View {
+        val row = layoutInflater.inflate(R.layout.item_setting, parent, false)
+        row.findViewById<ImageView>(R.id.icon).setImageResource(icon)
+        row.findViewById<TextView>(R.id.title).setText(title)
+        if (end != null) {
+            val box = row.findViewById<ViewGroup>(R.id.end)
+            box.removeAllViews()
+            box.addView(end)
+        }
+        row.setOnClickListener { onClick() }
+        parent.addView(row)
+        return row
+    }
+
+    private fun divider(parent: LinearLayout) {
+        parent.addView(View(this).apply {
+            setBackgroundColor(getColor(R.color.divider))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                marginStart = dp(70)
+            }
+        })
+    }
+
+    private fun buildLegend() {
+        val box = findViewById<LinearLayout>(R.id.legend)
+        listOf(
+            R.color.accent to R.string.legend_shift,
+            R.color.ft to R.string.legend_ft,
+            R.color.surface2 to R.string.legend_off,
+            R.color.skipped to R.string.legend_skipped,
+        ).forEach { (color, label) ->
+            box.addView(View(this).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(color)) }
+                layoutParams = LinearLayout.LayoutParams(dp(10), dp(10)).apply {
+                    gravity = Gravity.CENTER_VERTICAL; marginEnd = dp(6)
+                }
+            })
+            box.addView(TextView(this).apply {
+                setText(label); textSize = 12f; setTextColor(getColor(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { marginEnd = dp(16) }
+            })
+        }
+    }
+
+    // ---------------------------------------------------------------- desenho
 
     private fun render(next: ShiftSchedule.Shift?) {
         val sched = prefs.schedule()
-        findViewById<Switch>(R.id.enabled).isChecked = prefs.enabled
-        findViewById<Switch>(R.id.vibrate).isChecked = prefs.vibrate
+        val configured = prefs.configured
+        val today = LocalDate.now()
 
-        val bigText = findViewById<TextView>(R.id.nextAlarm)
-        val detail = findViewById<TextView>(R.id.nextDetail)
-        when {
-            !prefs.configured -> { bigText.text = "--:--"; detail.text = getString(R.string.not_configured) }
-            !prefs.enabled || next == null -> { bigText.text = getString(R.string.alarm_off); detail.text = "" }
-            else -> {
-                bigText.text = next.alarm.format(hhmm)
-                detail.text = getString(
-                    R.string.next_detail,
-                    next.alarm.format(dayFmt),
-                    next.start.format(hhmm),
-                    getString(R.string.in_time, untilText(next.alarm)),
-                )
-            }
+        findViewById<TextView>(R.id.greeting).setText(
+            when {
+                !configured -> R.string.greeting_setup
+                today in sched.skipped -> R.string.greeting_off
+                sched.isWorkDay(today) -> R.string.greeting_work
+                today in sched.extra -> R.string.greeting_ft
+                else -> R.string.greeting_off
+            },
+        )
+
+        findViewById<View>(R.id.setupCard).visibility = if (configured) View.GONE else View.VISIBLE
+        listOf(R.id.hero, R.id.daysBlock, R.id.upcomingTitle, R.id.upcoming).forEach {
+            findViewById<View>(it).visibility = if (configured) View.VISIBLE else View.GONE
         }
 
-        findViewById<TextView>(R.id.rowRef).text =
-            if (prefs.configured) getString(R.string.row_ref, sched.firstWorkDayOnOrAfter(LocalDate.now()).format(fullDayFmt))
-            else getString(R.string.row_ref_unset)
-        findViewById<TextView>(R.id.rowShift).text = getString(R.string.row_shift, prefs.shiftStart.format(hhmm))
-        findViewById<TextView>(R.id.rowAlarm).text = getString(
-            if (prefs.alarmTime.isAfter(prefs.shiftStart)) R.string.row_alarm_eve else R.string.row_alarm,
-            prefs.alarmTime.format(hhmm),
-        )
-        findViewById<TextView>(R.id.rowSnooze).text = getString(R.string.row_snooze, prefs.snoozeMinutes)
-        val toneName = RingtoneManager.getRingtone(this, prefs.ringtone)?.getTitle(this) ?: "Padrão"
-        findViewById<TextView>(R.id.rowRingtone).text = getString(R.string.row_ringtone, toneName)
-
+        renderHero(next)
+        renderRows(sched)
         renderFt(sched)
         renderWarnings()
-        renderUpcoming(sched)
+        if (configured) {
+            renderStrip(sched)
+            renderUpcoming(sched)
+        }
     }
 
-    private fun untilText(t: LocalDateTime): String {
-        val d = Duration.between(LocalDateTime.now(), t)
-        val h = d.toHours()
-        val m = d.toMinutes() % 60
-        return when {
-            h >= 24 -> "${h / 24}d ${h % 24}h"
-            h > 0 -> "${h}h ${m}min"
-            else -> "${m}min"
+    private fun renderHero(next: ShiftSchedule.Shift?) {
+        val on = prefs.enabled && next != null
+        findViewById<View>(R.id.hero).setBackgroundResource(if (on) R.drawable.hero_on else R.drawable.hero_off)
+        val main = getColor(if (on) R.color.on_accent else R.color.text)
+        val soft = getColor(if (on) R.color.on_accent_muted else R.color.muted)
+
+        findViewById<Switch>(R.id.enabled).isChecked = prefs.enabled
+        val label = findViewById<TextView>(R.id.heroLabel)
+        val time = findViewById<TextView>(R.id.heroTime)
+        val date = findViewById<TextView>(R.id.heroDate)
+        val chip = findViewById<TextView>(R.id.heroChip)
+        label.setTextColor(soft); time.setTextColor(main); date.setTextColor(main); chip.setTextColor(main)
+
+        if (!on || next == null) {
+            time.setText(if (prefs.enabled) R.string.no_alarm else R.string.alarm_off)
+            time.textSize = 44f
+            date.setText(R.string.alarm_off_hint)
+            date.setTextColor(soft)
+            chip.visibility = View.GONE
+            return
         }
+        time.textSize = 64f
+        time.text = next.alarm.format(hhmm)
+        date.text = getString(R.string.hero_date, cap(next.alarm.format(dayFmt)), untilText(next.alarm))
+        chip.visibility = View.VISIBLE
+        chip.text = if (next.extra) getString(R.string.chip_ft, next.start.format(hhmm))
+        else getString(R.string.chip_shift, if (isNight()) "🌙" else "☀️", next.start.format(hhmm))
+    }
+
+    private fun renderRows(sched: ShiftSchedule) {
+        setValue(rowRef, getString(R.string.row_ref_value, cap(sched.firstWorkDayOnOrAfter(LocalDate.now()).format(longDayFmt))))
+        setValue(rowShift, "${prefs.shiftStart.format(hhmm)}  ·  ${getString(if (isNight()) R.string.night_shift else R.string.day_shift)}")
+
+        val eve = prefs.alarmTime.isAfter(prefs.shiftStart)
+        var gap = Duration.between(prefs.alarmTime, prefs.shiftStart)
+        if (eve) gap = gap.plusDays(1)
+        setValue(
+            rowAlarm,
+            "${prefs.alarmTime.format(hhmm)}  ·  " +
+                getString(if (eve) R.string.alarm_eve else R.string.alarm_before, durationText(gap)),
+        )
+
+        val toneName = runCatching { RingtoneManager.getRingtone(this, prefs.ringtone)?.getTitle(this) }.getOrNull() ?: "Padrão"
+        setValue(rowTone, toneName)
+        setValue(rowSnooze, getString(R.string.snooze_value, prefs.snoozeMinutes))
+        vibrateSwitch.isChecked = prefs.vibrate
+    }
+
+    private fun setValue(row: View, text: String) {
+        row.findViewById<TextView>(R.id.value).text = text
+    }
+
+    private enum class DayState { SHIFT, FT, OFF, SKIPPED }
+
+    private fun dayState(sched: ShiftSchedule, d: LocalDate) = when {
+        !sched.hasShift(d) -> DayState.OFF
+        d in sched.skipped -> DayState.SKIPPED
+        sched.isWorkDay(d) -> DayState.SHIFT
+        else -> DayState.FT
+    }
+
+    /** Faixa horizontal com os próximos 14 dias (plantão / FT / folga / sem alarme). */
+    private fun renderStrip(sched: ShiftSchedule) {
+        val strip = findViewById<LinearLayout>(R.id.strip)
+        strip.removeAllViews()
+        val today = LocalDate.now()
+        for (i in 0 until 14) {
+            val d = today.plusDays(i.toLong())
+            val state = dayState(sched, d)
+            val bg: Int
+            val fg: Int
+            val label: Int
+            when (state) {
+                DayState.SHIFT -> { bg = R.color.accent; fg = R.color.on_accent; label = R.string.label_shift }
+                DayState.FT -> { bg = R.color.ft; fg = R.color.on_ft; label = R.string.label_ft }
+                DayState.SKIPPED -> { bg = R.color.skipped_soft; fg = R.color.skipped; label = R.string.label_skipped }
+                DayState.OFF -> { bg = R.color.surface; fg = R.color.muted; label = R.string.label_off }
+            }
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(0, dp(10), 0, dp(10))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(18).toFloat()
+                    setColor(getColor(bg))
+                    if (i == 0) setStroke(dp(2), getColor(R.color.text))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(58), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) }
+                isClickable = true
+                setOnClickListener { dayActions(d) }
+            }
+            val numberColor = getColor(if (state == DayState.OFF) R.color.text else fg)
+            cell.addView(label(if (i == 0) "hoje" else d.format(weekdayFmt).trimEnd('.'), 11f, getColor(fg)))
+            cell.addView(label(d.dayOfMonth.toString(), 22f, numberColor, bold = true))
+            cell.addView(label(getString(label), 10f, getColor(fg)))
+            strip.addView(cell)
+        }
+    }
+
+    private fun label(s: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+        text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER
+        if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+
+    /** Menu de ações de um dia: pular/voltar o alarme, marcar/desmarcar FT. */
+    private fun dayActions(d: LocalDate) {
+        if (d.isBefore(LocalDate.now())) { toast(getString(R.string.past_day)); return }
+        val sched = prefs.schedule()
+        val state = dayState(sched, d)
+        val day = cap(d.format(dayFmt))
+        val title = when {
+            sched.isWorkDay(d) -> getString(R.string.day_title_shift, day)
+            d in sched.extra -> getString(R.string.day_title_ft, day)
+            else -> getString(R.string.day_title_off, day)
+        }
+        val actions = mutableListOf<Pair<Int, () -> Unit>>()
+        when {
+            state == DayState.OFF -> actions += R.string.action_add_ft to { addFt(d) }
+            !sched.isWorkDay(d) -> actions += R.string.action_remove_ft to {
+                prefs.extra = prefs.extra - d
+                prefs.skipped = prefs.skipped - d
+                toast(getString(R.string.ft_removed, day))
+                changed()
+            }
+            state == DayState.SKIPPED -> actions += R.string.action_unskip to { prefs.skipped = prefs.skipped - d; changed() }
+            else -> actions += R.string.action_skip to { prefs.skipped = prefs.skipped + d; changed() }
+        }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, i -> actions[i].second() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun renderUpcoming(sched: ShiftSchedule) {
         val box = findViewById<LinearLayout>(R.id.upcoming)
         box.removeAllViews()
-        if (!prefs.configured) return
-        val list = sched.upcoming(LocalDateTime.now(), 14)
-        list.forEachIndexed { i, s ->
+        sched.upcoming(LocalDateTime.now(), 6).forEachIndexed { i, s ->
             if (i > 0) box.addView(View(this).apply {
                 setBackgroundColor(getColor(R.color.divider))
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { marginStart = dp(76) }
             })
-            val row = TextView(this).apply {
-                val alarmPart = if (s.alarm.toLocalDate() != s.date) "alarme ${s.alarm.format(dayFmt)} ${s.alarm.format(hhmm)}"
-                else "alarme ${s.alarm.format(hhmm)}"
-                val kind = if (s.extra) getString(R.string.ft_tag) else "plantão"
-                text = if (s.skipped) "${s.date.format(dayFmt)}  ·  $kind  ·  ${getString(R.string.skipped_tag)}"
-                else "${s.date.format(dayFmt)}  ·  $kind ${s.start.format(hhmm)}  ·  $alarmPart"
-                setTextColor(getColor(when {
+            val accent = getColor(
+                when {
                     s.skipped -> R.color.skipped
-                    s.extra -> R.color.accent
-                    else -> R.color.text
-                }))
-                textSize = 15f
-                setPadding(dp(16), dp(14), dp(16), dp(14))
+                    s.extra -> R.color.ft
+                    else -> R.color.accent
+                },
+            )
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(12), dp(16), dp(12))
                 isClickable = true
-                setBackgroundResource(android.R.drawable.list_selector_background)
-                setOnClickListener {
-                    if (s.extra && !s.skipped) {
-                        // Tocar numa FT desmarca a FT (o dia volta a ser folga).
-                        prefs.extra = prefs.extra - s.date
-                        toast(getString(R.string.ft_removed, s.date.format(dayFmt)))
-                    } else {
-                        val set = prefs.skipped.toMutableSet()
-                        if (!set.remove(s.date)) set.add(s.date)
-                        prefs.skipped = set
-                    }
-                    changed()
-                }
+                setOnClickListener { dayActions(s.date) }
             }
+            // Bloco com o dia
+            val dateBox = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(14).toFloat()
+                    setColor(getColor(R.color.surface2))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(46), dp(50))
+            }
+            dateBox.addView(label(s.date.dayOfMonth.toString(), 18f, accent, bold = true))
+            dateBox.addView(label(s.date.format(weekdayFmt).trimEnd('.'), 11f, getColor(R.color.muted)))
+            row.addView(dateBox)
+
+            val texts = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14) }
+            }
+            texts.addView(TextView(this).apply {
+                text = getString(if (s.extra) R.string.up_ft else R.string.up_shift, s.start.format(hhmm))
+                textSize = 15f
+                setTextColor(getColor(R.color.text))
+            })
+            texts.addView(TextView(this).apply {
+                text = if (s.skipped) getString(R.string.up_skipped)
+                else getString(
+                    R.string.up_alarm,
+                    if (s.alarm.toLocalDate() != s.date) "${s.alarm.format(dayFmt)} às ${s.alarm.format(hhmm)}"
+                    else "às ${s.alarm.format(hhmm)}",
+                )
+                textSize = 13f
+                setTextColor(getColor(if (s.skipped) R.color.skipped else R.color.muted))
+            })
+            row.addView(texts)
+
+            row.addView(TextView(this).apply {
+                setText(
+                    when {
+                        s.skipped -> R.string.label_skipped
+                        s.extra -> R.string.label_ft
+                        else -> R.string.label_shift
+                    },
+                )
+                textSize = 11f
+                setTextColor(accent)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(100).toFloat()
+                    setColor((accent and 0x00FFFFFF) or 0x26000000)
+                }
+            })
             box.addView(row)
         }
+    }
+
+    private fun renderFt(sched: ShiftSchedule) {
+        val today = LocalDate.now()
+        val fts = prefs.extra.filter { !it.isBefore(today) && !sched.isWorkDay(it) }.sorted()
+        findViewById<TextView>(R.id.ftSummary).text =
+            if (fts.isEmpty()) getString(R.string.ft_none)
+            else getString(R.string.ft_summary, fts.size, describeDates(fts, sched))
+        findViewById<View>(R.id.ftClear).visibility = if (fts.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun renderWarnings() {
@@ -188,7 +446,9 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            addWarning(box, R.string.warn_notif) { openAppNotificationSettings() }
+            addWarning(box, R.string.warn_notif) {
+                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            }
         }
         if (!AlarmScheduler.canScheduleExact(this) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             addWarning(box, R.string.warn_exact) {
@@ -204,56 +464,43 @@ class MainActivity : Activity() {
 
     private fun addWarning(box: LinearLayout, textRes: Int, fix: () -> Unit) {
         val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.card)
-            setPadding(dp(16), dp(14), dp(16), dp(6))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(getColor(R.color.skipped_soft))
+            }
+            setPadding(dp(14), dp(8), dp(4), dp(8))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { topMargin = dp(12) }
         }
-        card.addView(TextView(this).apply {
-            setText(textRes); setTextColor(getColor(R.color.skipped)); textSize = 14f
+        card.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_warning)
+            imageTintList = ColorStateList.valueOf(getColor(R.color.skipped))
+            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
         })
-        card.addView(Button(this, null, 0, android.R.style.Widget_Material_Button_Borderless_Colored).apply {
-            setText(R.string.fix); isAllCaps = false
+        card.addView(TextView(this).apply {
+            setText(textRes)
+            setTextColor(getColor(R.color.text))
+            textSize = 13f
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) }
+        })
+        card.addView(Button(this, null, 0, android.R.style.Widget_Material_Button_Borderless).apply {
+            setText(R.string.fix)
+            isAllCaps = false
+            setTextColor(getColor(R.color.skipped))
             setOnClickListener { fix() }
         })
         box.addView(card)
     }
 
-    private fun openAppNotificationSettings() {
-        startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-    }
+    // ---------------------------------------------------------------- FT
 
-    private fun pickReferenceDate() {
-        val d = if (prefs.configured) prefs.referenceDate else LocalDate.now()
-        pickDate(R.string.pick_ref_title, d) { setReference(it) }
-    }
-
-    private fun pickDate(titleRes: Int, initial: LocalDate, done: (LocalDate) -> Unit) {
-        DatePickerDialog(this, { _, y, m, day -> done(LocalDate.of(y, m + 1, day)) }, initial.year, initial.monthValue - 1, initial.dayOfMonth)
-            .apply { setTitle(titleRes) }
-            .show()
-    }
-
-    // ---------- FT (plantão extra) ----------
-
-    private fun renderFt(sched: ShiftSchedule) {
-        val today = LocalDate.now()
-        val fts = prefs.extra.filter { !it.isBefore(today) && !sched.isWorkDay(it) }.sorted()
-        findViewById<TextView>(R.id.ftSummary).text =
-            if (fts.isEmpty()) getString(R.string.ft_none)
-            else getString(R.string.ft_summary, fts.size, describeDates(fts))
-        findViewById<View>(R.id.ftClear).visibility = if (fts.isEmpty()) View.GONE else View.VISIBLE
-    }
-
-    /** "15/12, 20/12 e 01/01 a 31/01": junta dias seguidos (ou dia sim/dia não da escala) em períodos. */
-    private fun describeDates(dates: List<LocalDate>): String {
-        val sched = prefs.schedule()
-        val ddmm = DateTimeFormatter.ofPattern("dd/MM")
+    /** "15/12, 20/12 e 01/01 a 31/01": junta dias seguidos (só com plantão no meio) em períodos. */
+    private fun describeDates(dates: List<LocalDate>, sched: ShiftSchedule): String {
         val groups = mutableListOf<MutableList<LocalDate>>()
         for (d in dates) {
             val last = groups.lastOrNull()?.last()
-            // Seguido = só tem dia de plantão normal no meio.
             val contiguous = last != null && generateSequence(last.plusDays(1)) { it.plusDays(1) }
                 .takeWhile { it.isBefore(d) }.all { sched.isWorkDay(it) }
             if (contiguous) groups.last().add(d) else groups.add(mutableListOf(d))
@@ -269,7 +516,7 @@ class MainActivity : Activity() {
     private fun addFt(date: LocalDate) {
         if (!prefs.configured) { toast(getString(R.string.not_configured)); return }
         if (prefs.schedule().isWorkDay(date)) {
-            toast(getString(R.string.ft_already_shift, date.format(dayFmt)))
+            toast(getString(R.string.ft_already_shift, cap(date.format(dayFmt))))
             return
         }
         prefs.extra = prefs.extra + date
@@ -294,13 +541,13 @@ class MainActivity : Activity() {
         val tomorrow = LocalDate.now().plusDays(1)
         pickDate(R.string.ft_pick_start, tomorrow) { start ->
             pickDate(R.string.ft_pick_end, start.plusMonths(1).minusDays(1)) { end ->
-                val days = java.time.temporal.ChronoUnit.DAYS.between(start, end)
+                val days = ChronoUnit.DAYS.between(start, end)
                 if (days < 0 || days > 366) { toast(getString(R.string.ft_period_invalid)); return@pickDate }
                 val sched = prefs.schedule()
                 val newFts = (0..days).map { start.plusDays(it) }.filter { !sched.isWorkDay(it) }
                 if (newFts.isEmpty()) { toast(getString(R.string.ft_period_none)); return@pickDate }
                 prefs.extra = prefs.extra + newFts
-                // Se algum plantão do período estava "pulado", volta a tocar: vai trabalhar todo dia.
+                // Se algum plantão do período estava sem alarme, volta a tocar: vai trabalhar todo dia.
                 prefs.skipped = prefs.skipped.filter { it.isBefore(start) || it.isAfter(end) }.toSet()
                 toast(getString(R.string.ft_added, newFts.size))
                 changed()
@@ -309,17 +556,25 @@ class MainActivity : Activity() {
     }
 
     private fun confirmClearFt() {
-        android.app.AlertDialog.Builder(this)
+        AlertDialog.Builder(this)
             .setMessage(R.string.ft_clear_confirm)
-            .setPositiveButton(R.string.yes_remove) { _, _ ->
-                prefs.extra = emptySet()
-                changed()
-            }
+            .setPositiveButton(R.string.yes_remove) { _, _ -> prefs.extra = emptySet(); changed() }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun toast(msg: String) = android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
+    // ---------------------------------------------------------------- seletores
+
+    private fun pickReferenceDate() {
+        val d = if (prefs.configured) prefs.referenceDate else LocalDate.now()
+        pickDate(R.string.pick_ref_title, d) { setReference(it) }
+    }
+
+    private fun pickDate(titleRes: Int, initial: LocalDate, done: (LocalDate) -> Unit) {
+        DatePickerDialog(this, { _, y, m, day -> done(LocalDate.of(y, m + 1, day)) }, initial.year, initial.monthValue - 1, initial.dayOfMonth)
+            .apply { setTitle(titleRes) }
+            .show()
+    }
 
     private fun pickTime(current: LocalTime, done: (LocalTime) -> Unit) {
         TimePickerDialog(this, { _, h, m -> done(LocalTime.of(h, m)) }, current.hour, current.minute, true).show()
@@ -327,10 +582,15 @@ class MainActivity : Activity() {
 
     private fun pickSnooze() {
         val options = intArrayOf(5, 10, 15, 20, 30)
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Soneca")
-            .setItems(options.map { "$it minutos" }.toTypedArray()) { _, i ->
-                prefs.snoozeMinutes = options[i]; changed()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.row_snooze)
+            .setSingleChoiceItems(
+                options.map { getString(R.string.snooze_value, it) }.toTypedArray(),
+                options.indexOf(prefs.snoozeMinutes),
+            ) { d, i ->
+                prefs.snoozeMinutes = options[i]
+                changed()
+                d.dismiss()
             }
             .show()
     }
@@ -355,6 +615,28 @@ class MainActivity : Activity() {
             changed()
         }
     }
+
+    // ---------------------------------------------------------------- utilidades
+
+    private fun isNight() = prefs.shiftStart.hour !in 5..16
+
+    private fun untilText(t: LocalDateTime): String = durationText(Duration.between(LocalDateTime.now(), t))
+
+    private fun durationText(d: Duration): String {
+        val totalMin = d.toMinutes().coerceAtLeast(0)
+        val days = totalMin / (24 * 60)
+        val h = (totalMin / 60) % 24
+        val m = totalMin % 60
+        return when {
+            days > 0 -> if (h > 0) "${days}d ${h}h" else "${days}d"
+            h > 0 -> if (m > 0) "${h}h${"%02d".format(m)}" else "${h}h"
+            else -> "${m}min"
+        }
+    }
+
+    private fun cap(s: String) = s.replaceFirstChar { it.titlecase(br) }
+
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
