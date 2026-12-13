@@ -15,27 +15,28 @@ Prints automáticos de todas as telas (tirados num emulador a cada mudança no v
 
 ## Como usar
 
-Na primeira vez, o app pergunta quando é o seu próximo plantão (**Hoje**, **Amanhã** ou **Outro dia**). Depois disso:
+Na primeira vez, o app pergunta quando é o seu próximo plantão (**Hoje**, **Amanhã** ou **Outro dia**). O app tem 3 abas:
 
-- O **cartão laranja** mostra o próximo alarme e quanto falta. A chave dele liga/desliga tudo.
-- A faixa **Seus próximos dias** mostra os 14 dias seguintes: plantão (laranja), FT (roxo), folga (cinza) e pulado (vermelho). **Toque num dia** para pular o alarme ou marcar FT.
+### 🏠 Início
+- **Cartão laranja:** o próximo alarme e quanto falta. A chave liga/desliga tudo.
+- **Seus próximos dias:** os 14 dias seguintes, com plantão (laranja), FT (roxo), folga (cinza) e pulado (vermelho). **Toque num dia** para pular o alarme ou marcar FT.
+- **FT · plantão extra:** *Amanhã*, *Vários dias* (toque em quantos dias quiser) ou *Período* (toque no primeiro e no último dia, ex.: um mês cobrindo férias). A FT toca no mesmo horário e depois a escala volta ao dia sim, dia não.
+- **Próximos alarmes:** a lista do que vai tocar.
 
-Passo a passo:
+### 📅 Mês
+O mês inteiro colorido, com o resumo (plantões, FTs, pulados). **Compartilhar como imagem** manda a escala do mês pelo WhatsApp, por exemplo.
 
+### ⚙️ Ajustes
+- **Escala:** dia de plantão, início do plantão e horário do alarme (se for depois do início, toca na véspera).
+- **Alarme:**
+  - toque, soneca e vibrar
+  - **volume crescente**: começa baixinho e sobe
+  - **alarme de reforço**: depois de desligar, toca de novo em X min se você não tocar em *Estou acordado* na notificação
+  - **aviso na véspera**: "Amanhã tem plantão às 07:00", com botão *Não tocar amanhã*
+  - testar
+- **Backup:** salvar/restaurar uma cópia das configurações. Instalando versão nova **por cima**, nada se perde.
 
-1. Em **Minha escala**, toque em *Hoje é plantão* ou *Amanhã é plantão* (ou escolha qualquer dia de plantão no calendário, pode ser até um que já passou).
-2. Ajuste o **início do plantão** (ex.: 07:00 para o diurno, 19:00 para o noturno) e o **horário do alarme**.
-   - Se o alarme for depois do início do plantão (ex.: alarme 23:00 para plantão 06:00), ele toca **na véspera**.
-3. Deixe **Alarme ligado** ativado. O cartão de cima mostra quando o próximo alarme vai tocar.
-4. Em **Próximos plantões**, toque num dia para **pular** o alarme dele (férias, troca de plantão, atestado). Toque de novo para voltar.
-5. Em **FT (plantão extra)**, marque os dias de folga em que você vai trabalhar. O alarme toca neles no mesmo horário dos plantões e, quando acabam, a escala volta ao dia sim, dia não.
-   - **FT amanhã**: para cobrir só o dia seguinte.
-   - **Escolher dias…**: abre um calendário onde você toca em quantos dias quiser (ex.: 3 FTs separadas no mês) e salva tudo de uma vez. Dá para trocar de mês com ‹ › e tocar de novo num dia para desmarcar.
-   - **FT num período…**: escolhe o primeiro e o último dia (ex.: um mês inteiro cobrindo férias) e o alarme toca **todo dia** nesse período.
-   - Na lista de próximos plantões as FTs aparecem em laranja. Toque numa FT para desmarcá-la, ou use **Remover FTs** para limpar todas.
-6. Use **Testar o alarme agora** para conferir o som e a tela.
-
-Quando toca, aparece uma tela por cima do bloqueio com **Soneca** e **Desligar**. Se ninguém mexer, para depois de 10 minutos e entra em soneca.
+Quando o alarme toca, aparece uma tela por cima do bloqueio com **Soneca** e **Desligar**. Se ninguém mexer, ele para depois de 10 minutos e entra em soneca.
 
 ## Permissões
 
