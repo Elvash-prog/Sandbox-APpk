@@ -35,7 +35,7 @@
     <string name="legend_shift">Plantão</string>
     <string name="legend_ft">FT</string>
     <string name="legend_off">Folga</string>
-    <string name="legend_skipped">Sem alarme</string>
+    <string name="legend_skipped">Pulado</string>
 
     <!-- Ações de um dia -->
     <string name="day_title_shift">%1$s · plantão</string>
@@ -50,7 +50,8 @@
     <!-- Escala -->
     <string name="section_scale">Escala</string>
     <string name="row_ref">Dia de plantão</string>
-    <string name="row_ref_value">Próximo: %1$s</string>
+    <string name="row_ref_value">Próximo plantão: %1$s</string>
+    <string name="row_ref_unset">Toque para escolher</string>
     <string name="row_shift">Início do plantão</string>
     <string name="row_alarm">Horário do alarme</string>
     <string name="alarm_before">%1$s antes do plantão</string>

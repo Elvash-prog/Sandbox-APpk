@@ -103,7 +103,8 @@ class FtCalendarDialog(
         val first = month.atDay(1)
         val lead = first.dayOfWeek.value % 7 // domingo = 0
         var day = first.minusDays(lead.toLong())
-        repeat(6) {
+        val weeks = (lead + month.lengthOfMonth() + 6) / 7 // só as semanas que o mês usa
+        repeat(weeks) {
             val row = LinearLayout(activity)
             repeat(7) {
                 row.addView(cell(day), LinearLayout.LayoutParams(0, dp(42), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })

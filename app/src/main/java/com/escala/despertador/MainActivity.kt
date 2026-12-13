@@ -39,7 +39,6 @@ class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private val br = Locale("pt", "BR")
     private val hhmm = DateTimeFormatter.ofPattern("HH:mm")
-    private val dayFmt = DateTimeFormatter.ofPattern("EEE, dd/MM", br)
     private val weekdayFmt = DateTimeFormatter.ofPattern("EEE", br)
     private val longDayFmt = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", br)
     private val ddmm = DateTimeFormatter.ofPattern("dd/MM")
@@ -205,7 +204,7 @@ class MainActivity : Activity() {
         )
 
         findViewById<View>(R.id.setupCard).visibility = if (configured) View.GONE else View.VISIBLE
-        listOf(R.id.hero, R.id.daysBlock, R.id.upcomingTitle, R.id.upcoming).forEach {
+        listOf(R.id.hero, R.id.daysBlock, R.id.ftTitle, R.id.ftCard, R.id.upcomingTitle, R.id.upcoming).forEach {
             findViewById<View>(it).visibility = if (configured) View.VISIBLE else View.GONE
         }
 
@@ -225,7 +224,18 @@ class MainActivity : Activity() {
         val main = getColor(if (on) R.color.on_accent else R.color.text)
         val soft = getColor(if (on) R.color.on_accent_muted else R.color.muted)
 
-        findViewById<Switch>(R.id.enabled).isChecked = prefs.enabled
+        findViewById<Switch>(R.id.enabled).apply {
+            isChecked = prefs.enabled
+            val thumbOn = getColor(if (on) R.color.on_accent else R.color.accent)
+            thumbTintList = ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(thumbOn, getColor(R.color.muted)),
+            )
+            trackTintList = ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(if (on) 0x55000000 else getColor(R.color.accent_soft), getColor(R.color.faint)),
+            )
+        }
         val label = findViewById<TextView>(R.id.heroLabel)
         val time = findViewById<TextView>(R.id.heroTime)
         val date = findViewById<TextView>(R.id.heroDate)
@@ -242,14 +252,23 @@ class MainActivity : Activity() {
         }
         time.textSize = 64f
         time.text = next.alarm.format(hhmm)
-        date.text = getString(R.string.hero_date, cap(next.alarm.format(dayFmt)), untilText(next.alarm))
+        date.text = getString(R.string.hero_date, shortDay(next.alarm), untilText(next.alarm))
         chip.visibility = View.VISIBLE
         chip.text = if (next.extra) getString(R.string.chip_ft, next.start.format(hhmm))
         else getString(R.string.chip_shift, if (isNight()) "🌙" else "☀️", next.start.format(hhmm))
     }
 
     private fun renderRows(sched: ShiftSchedule) {
-        setValue(rowRef, getString(R.string.row_ref_value, cap(sched.firstWorkDayOnOrAfter(LocalDate.now()).format(longDayFmt))))
+        val nextShift = sched.firstWorkDayOnOrAfter(LocalDate.now())
+        val nextShiftText = when (nextShift) {
+            LocalDate.now() -> getString(R.string.today)
+            LocalDate.now().plusDays(1) -> getString(R.string.tomorrow)
+            else -> cap(nextShift.format(longDayFmt))
+        }
+        setValue(
+            rowRef,
+            if (prefs.configured) getString(R.string.row_ref_value, nextShiftText) else getString(R.string.row_ref_unset),
+        )
         setValue(rowShift, "${prefs.shiftStart.format(hhmm)}  ·  ${getString(if (isNight()) R.string.night_shift else R.string.day_shift)}")
 
         val eve = prefs.alarmTime.isAfter(prefs.shiftStart)
@@ -328,7 +347,7 @@ class MainActivity : Activity() {
         if (d.isBefore(LocalDate.now())) { toast(getString(R.string.past_day)); return }
         val sched = prefs.schedule()
         val state = dayState(sched, d)
-        val day = cap(d.format(dayFmt))
+        val day = shortDay(d)
         val title = when {
             sched.isWorkDay(d) -> getString(R.string.day_title_shift, day)
             d in sched.extra -> getString(R.string.day_title_ft, day)
@@ -402,7 +421,7 @@ class MainActivity : Activity() {
                 text = if (s.skipped) getString(R.string.up_skipped)
                 else getString(
                     R.string.up_alarm,
-                    if (s.alarm.toLocalDate() != s.date) "${s.alarm.format(dayFmt)} às ${s.alarm.format(hhmm)}"
+                    if (s.alarm.toLocalDate() != s.date) "${shortDay(s.alarm)} às ${s.alarm.format(hhmm)}"
                     else "às ${s.alarm.format(hhmm)}",
                 )
                 textSize = 13f
@@ -516,7 +535,7 @@ class MainActivity : Activity() {
     private fun addFt(date: LocalDate) {
         if (!prefs.configured) { toast(getString(R.string.not_configured)); return }
         if (prefs.schedule().isWorkDay(date)) {
-            toast(getString(R.string.ft_already_shift, cap(date.format(dayFmt))))
+            toast(getString(R.string.ft_already_shift, shortDay(date)))
             return
         }
         prefs.extra = prefs.extra + date
@@ -635,6 +654,10 @@ class MainActivity : Activity() {
     }
 
     private fun cap(s: String) = s.replaceFirstChar { it.titlecase(br) }
+
+    /** "Ter, 15/12" (sem o ponto que o Java põe na abreviação). */
+    private fun shortDay(d: java.time.temporal.TemporalAccessor) =
+        cap(weekdayFmt.format(d).trimEnd('.')) + ", " + ddmm.format(d)
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 
