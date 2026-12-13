@@ -206,7 +206,7 @@ class CalendarDialog(
         val chosen = when (mode) {
             is Mode.Single -> date == single
             is Mode.Multi -> date in selected && !shift
-            is Mode.Range -> inRange(date)
+            is Mode.Range -> inRange(date) && !shift // plantão normal no meio continua com contorno
         }
         val chosenColor = if (mode is Mode.Single) R.color.accent else R.color.ft
         val onChosen = if (mode is Mode.Single) R.color.on_accent else R.color.on_ft
