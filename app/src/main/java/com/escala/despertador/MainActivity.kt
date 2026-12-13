@@ -55,6 +55,10 @@ class MainActivity : Activity() {
     private lateinit var rowTone: View
     private lateinit var rowSnooze: View
     private lateinit var vibrateSwitch: Switch
+    private lateinit var rampSwitch: Switch
+    private lateinit var remindSwitch: Switch
+    private lateinit var rowReinforce: View
+    private lateinit var rowRemind: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,6 +78,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.setupTomorrow).setOnClickListener { setReference(LocalDate.now().plusDays(1)) }
         findViewById<View>(R.id.setupOther).setOnClickListener { pickReferenceDate() }
 
+        findViewById<View>(R.id.openMonth).setOnClickListener { startActivity(Intent(this, MonthActivity::class.java)) }
         findViewById<View>(R.id.ftTomorrow).setOnClickListener { addFt(LocalDate.now().plusDays(1)) }
         findViewById<View>(R.id.ftDay).setOnClickListener { openFtCalendar() }
         findViewById<View>(R.id.ftPeriod).setOnClickListener { pickFtPeriod() }
@@ -135,8 +140,21 @@ class MainActivity : Activity() {
         val rowVibrate = settingRow(sound, R.drawable.ic_vibrate, R.string.vibrate, vibrateSwitch) { vibrateSwitch.toggle() }
         rowVibrate.findViewById<TextView>(R.id.value).setText(R.string.vibrate_value)
         divider(sound)
+        rampSwitch = Switch(this).apply { setOnCheckedChangeListener { _, on -> prefs.rampVolume = on } }
+        settingRow(sound, R.drawable.ic_volume, R.string.ramp, rampSwitch) { rampSwitch.toggle() }
+            .findViewById<TextView>(R.id.value).setText(R.string.ramp_value)
+        divider(sound)
+        rowReinforce = settingRow(sound, R.drawable.ic_repeat, R.string.reinforce) { pickReinforce() }
+        divider(sound)
+        remindSwitch = Switch(this).apply {
+            setOnCheckedChangeListener { _, on -> if (on != prefs.remindEnabled) { prefs.remindEnabled = on; changed() } }
+        }
+        rowRemind = settingRow(sound, R.drawable.ic_bell, R.string.remind, remindSwitch) {
+            pickTime(R.string.remind, prefs.remindTime) { prefs.remindTime = it; prefs.remindEnabled = true; changed() }
+        }
+        divider(sound)
         settingRow(sound, R.drawable.ic_play, R.string.test_alarm) {
-            AlarmService.start(this)
+            AlarmService.start(this, AlarmService.Mode.TEST)
             startActivity(Intent(this, AlarmActivity::class.java))
         }.findViewById<TextView>(R.id.value).setText(R.string.test_alarm_value)
 
@@ -303,6 +321,18 @@ class MainActivity : Activity() {
         setValue(rowTone, toneName)
         setValue(rowSnooze, getString(R.string.snooze_value, prefs.snoozeMinutes))
         vibrateSwitch.isChecked = prefs.vibrate
+        rampSwitch.isChecked = prefs.rampVolume
+        remindSwitch.isChecked = prefs.remindEnabled
+        setValue(
+            rowReinforce,
+            if (prefs.reinforceMinutes == 0) getString(R.string.reinforce_off)
+            else getString(R.string.reinforce_value, prefs.reinforceMinutes),
+        )
+        setValue(
+            rowRemind,
+            if (prefs.remindEnabled) getString(R.string.remind_value, prefs.remindTime.format(hhmm))
+            else getString(R.string.remind_off),
+        )
     }
 
     private fun setValue(row: View, text: String) {
@@ -362,34 +392,7 @@ class MainActivity : Activity() {
     }
 
     /** Menu de ações de um dia: pular/voltar o alarme, marcar/desmarcar FT. */
-    private fun dayActions(d: LocalDate) {
-        if (d.isBefore(LocalDate.now())) { toast(getString(R.string.past_day)); return }
-        val sched = prefs.schedule()
-        val state = dayState(sched, d)
-        val day = shortDay(d)
-        val title = when {
-            sched.isWorkDay(d) -> getString(R.string.day_title_shift, day)
-            d in sched.extra -> getString(R.string.day_title_ft, day)
-            else -> getString(R.string.day_title_off, day)
-        }
-        val actions = mutableListOf<Pair<Int, () -> Unit>>()
-        when {
-            state == DayState.OFF -> actions += R.string.action_add_ft to { addFt(d) }
-            !sched.isWorkDay(d) -> actions += R.string.action_remove_ft to {
-                prefs.extra = prefs.extra - d
-                prefs.skipped = prefs.skipped - d
-                toast(getString(R.string.ft_removed, day))
-                changed()
-            }
-            state == DayState.SKIPPED -> actions += R.string.action_unskip to { prefs.skipped = prefs.skipped - d; changed() }
-            else -> actions += R.string.action_skip to { prefs.skipped = prefs.skipped + d; changed() }
-        }
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, i -> actions[i].second() }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
+    private fun dayActions(d: LocalDate) = DayActions.show(this, d) { changed() }
 
     private fun renderUpcoming(sched: ShiftSchedule) {
         val box = findViewById<LinearLayout>(R.id.upcoming)
@@ -624,6 +627,22 @@ class MainActivity : Activity() {
                 options.indexOf(prefs.snoozeMinutes),
             ) { d, i ->
                 prefs.snoozeMinutes = options[i]
+                changed()
+                d.dismiss()
+            }
+            .show()
+    }
+
+    private fun pickReinforce() {
+        val options = intArrayOf(0, 3, 5, 10, 15)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.reinforce)
+            .setSingleChoiceItems(
+                options.map { if (it == 0) getString(R.string.reinforce_off_short) else getString(R.string.reinforce_option, it) }
+                    .toTypedArray(),
+                options.indexOf(prefs.reinforceMinutes),
+            ) { d, i ->
+                prefs.reinforceMinutes = options[i]
                 changed()
                 d.dismiss()
             }

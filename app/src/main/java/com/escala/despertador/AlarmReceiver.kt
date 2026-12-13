@@ -4,17 +4,37 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
-/** Chamado pelo sistema na hora do alarme. */
+/** Chamado pelo sistema na hora do alarme, da soneca, do reforço ou do aviso de véspera. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.getBooleanExtra(EXTRA_SNOOZE, false)) Prefs(context).snoozeAt = 0
-        AlarmService.start(context)
-        // Já deixa agendado o próximo plantão.
+        val prefs = Prefs(context)
+        when (intent.getIntExtra(EXTRA_KIND, AlarmScheduler.KIND_ALARM)) {
+            AlarmScheduler.KIND_REMIND -> Notifications.showReminder(context)
+            AlarmScheduler.KIND_CHECK -> {
+                prefs.checkAt = 0
+                Notifications.cancelCheck(context)
+                AlarmService.start(context, AlarmService.Mode.REINFORCE)
+            }
+            AlarmScheduler.KIND_SNOOZE -> {
+                prefs.snoozeAt = 0
+                AlarmService.start(context, AlarmService.Mode.NORMAL)
+            }
+            else -> AlarmService.start(context, AlarmService.Mode.NORMAL)
+        }
+        // Já deixa agendado o próximo plantão e o próximo aviso.
         AlarmScheduler.reschedule(context)
     }
 
     companion object {
-        const val EXTRA_SNOOZE = "snooze"
+        const val EXTRA_KIND = "kind"
+    }
+}
+
+/** Botão "Estou acordado" da notificação do reforço: cancela o reforço. */
+class AwakeReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        AlarmScheduler.cancelCheck(context)
+        Notifications.cancelCheck(context)
     }
 }
 

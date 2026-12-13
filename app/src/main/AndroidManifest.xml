@@ -40,6 +40,28 @@
             android:turnScreenOn="true"
             android:taskAffinity="" />
 
+        <activity
+            android:name=".MonthActivity"
+            android:exported="false" />
+
+        <receiver
+            android:name=".AwakeReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".SkipTomorrowReceiver"
+            android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.arquivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <service
             android:name=".AlarmService"
             android:exported="false"

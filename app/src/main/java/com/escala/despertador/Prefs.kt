@@ -62,6 +62,30 @@ class Prefs(context: Context) {
         sp.edit().putStringSet(key, v.filter { it.isAfter(limit) }.map { it.toEpochDay().toString() }.toSet()).apply()
     }
 
+    /** Aviso na véspera ("Amanhã tem plantão..."). */
+    var remindEnabled: Boolean
+        get() = sp.getBoolean("remind", true)
+        set(v) = sp.edit().putBoolean("remind", v).apply()
+
+    var remindTime: LocalTime
+        get() = LocalTime.ofSecondOfDay(sp.getInt("remindTime", 20 * 3600).toLong())
+        set(v) = sp.edit().putInt("remindTime", v.toSecondOfDay()).apply()
+
+    /** Alarme de reforço: minutos depois de desligar (0 = desligado). */
+    var reinforceMinutes: Int
+        get() = sp.getInt("reinforce", 5)
+        set(v) = sp.edit().putInt("reinforce", v).apply()
+
+    /** Volume começa baixo e sobe aos poucos. */
+    var rampVolume: Boolean
+        get() = sp.getBoolean("ramp", true)
+        set(v) = sp.edit().putBoolean("ramp", v).apply()
+
+    /** Hora (epoch ms) do reforço pendente, ou 0. */
+    var checkAt: Long
+        get() = sp.getLong("checkAt", 0)
+        set(v) = sp.edit().putLong("checkAt", v).apply()
+
     /** Hora (epoch ms) de uma soneca pendente, ou 0. */
     var snoozeAt: Long
         get() = sp.getLong("snoozeAt", 0)

@@ -99,6 +99,39 @@
     <string name="test_alarm">Testar o alarme</string>
     <string name="test_alarm_value">Toca agora para você conferir</string>
 
+    <!-- Alarme: extras -->
+    <string name="section_alarm">Alarme</string>
+    <string name="ramp">Volume crescente</string>
+    <string name="ramp_value">Começa baixinho e vai aumentando</string>
+    <string name="reinforce">Alarme de reforço</string>
+    <string name="reinforce_value">Toca de novo %1$d min depois, se você não confirmar que acordou</string>
+    <string name="reinforce_off">Desligado</string>
+    <string name="reinforce_off_short">Desligado</string>
+    <string name="reinforce_option">%1$d minutos depois</string>
+    <string name="remind">Aviso na véspera</string>
+    <string name="remind_value">Às %1$s do dia anterior: \"Amanhã tem plantão\"</string>
+    <string name="remind_off">Desligado · toque para escolher o horário</string>
+    <string name="channel_reminders">Avisos e reforço</string>
+    <string name="remind_title_shift">Amanhã tem plantão às %1$s</string>
+    <string name="remind_title_ft">Amanhã tem FT às %1$s</string>
+    <string name="remind_text">Alarme marcado para %1$s. Bom descanso! 😴</string>
+    <string name="remind_today">hoje às </string>
+    <string name="remind_skip">Não tocar amanhã</string>
+    <string name="remind_skipped">Ok, o alarme de amanhã não vai tocar.</string>
+    <string name="check_title">Reforço às %1$s</string>
+    <string name="check_text">Já levantou? Confirme para o alarme não tocar de novo.</string>
+    <string name="check_awake">Estou acordado ✔</string>
+    <string name="ringing_kind_reinforce">Já levantou? 👀</string>
+
+    <!-- Mês inteiro -->
+    <string name="open_month">📅  Ver o mês inteiro</string>
+    <string name="month_title">Minha escala</string>
+    <string name="month_summary">%1$d plantões · %2$d FT(s) · %3$d pulado(s)</string>
+    <string name="month_share">Compartilhar como imagem</string>
+    <string name="month_share_chooser">Compartilhar escala</string>
+    <string name="month_hint">Toque num dia para pular o alarme ou marcar FT.</string>
+    <string name="month_footer">Feito com Despertador 12x36</string>
+
     <!-- Backup -->
     <string name="section_backup">Backup</string>
     <string name="backup_hint">Suas configurações continuam salvas quando você instala uma versão nova por cima. A cópia é para trocar de celular ou se precisar desinstalar.</string>

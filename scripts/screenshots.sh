@@ -74,7 +74,7 @@ shot 2-inicio 6
 adb shell input swipe 540 1900 540 700 400
 shot 3-escala 2
 adb shell input swipe 540 1900 540 700 400
-shot 4-som 2
+shot 4-alarme-opcoes 2
 adb shell input swipe 540 1900 540 400 400
 shot 5-proximos 2
 
@@ -103,6 +103,13 @@ scroll_top
 if tap_text "Horário do alarme"; then
   shot 6d-relogio-horas 2
   tap_text "06" && shot 6e-relogio-minutos 2
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+
+# 3e. Mês inteiro
+scroll_top
+if tap_text "📅  Ver o mês inteiro"; then
+  shot 6f-mes-inteiro 3
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 

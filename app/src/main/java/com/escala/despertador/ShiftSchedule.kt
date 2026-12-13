@@ -71,6 +71,24 @@ data class ShiftSchedule(
     /** Próximo alarme que deve tocar (ignora os plantões pulados), ou null. */
     fun nextAlarm(now: LocalDateTime): Shift? = shiftsFrom(now).firstOrNull { !it.skipped }
 
+    /**
+     * Próximo aviso de véspera: no dia anterior ao plantão, em [reminderTime].
+     * Só vale se o aviso vier antes do próprio alarme (alarme na véspera à noite, por exemplo,
+     * pode acontecer antes do horário do aviso; aí não avisa).
+     */
+    fun nextReminder(now: LocalDateTime, reminderTime: LocalTime): Pair<LocalDateTime, Shift>? =
+        generateSequence(now.toLocalDate()) { it.plusDays(1) }
+            .take(MAX_DAYS)
+            .filter(::hasShift)
+            .map(::shiftOn)
+            .filter { !it.skipped }
+            .map { it.date.minusDays(1).atTime(reminderTime) to it }
+            .firstOrNull { (at, s) -> at.isAfter(now) && at.isBefore(s.alarm) }
+
+    /** Todos os plantões do mês (normais e FTs, incluindo os pulados), para o mês inteiro. */
+    fun shiftsInMonth(month: java.time.YearMonth): List<Shift> =
+        (1..month.lengthOfMonth()).map { month.atDay(it) }.filter(::hasShift).map(::shiftOn)
+
     companion object {
         private const val MAX_DAYS = 2000
     }

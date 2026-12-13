@@ -93,6 +93,45 @@ class ShiftScheduleTest {
         assertEquals(ref.plusDays(2), s.nextAlarm(now)!!.date)
     }
 
+    @Test
+    fun avisoNaVespera() {
+        // Plantão dia 14 às 07:00, alarme 05:30. Aviso 20:00 do dia 13.
+        val now = LocalDateTime.of(2026, 12, 13, 10, 0)
+        val (at, shift) = day.nextReminder(now, LocalTime.of(20, 0))!!
+        assertEquals(LocalDateTime.of(2026, 12, 13, 20, 0), at)
+        assertEquals(ref, shift.date)
+        // Depois do aviso, o próximo é o do plantão seguinte.
+        val (at2, _) = day.nextReminder(LocalDateTime.of(2026, 12, 13, 20, 1), LocalTime.of(20, 0))!!
+        assertEquals(LocalDateTime.of(2026, 12, 15, 20, 0), at2)
+    }
+
+    @Test
+    fun avisoNaoVemDepoisDoAlarme() {
+        // Alarme 19:00 na véspera (plantão 06:00): aviso 20:00 seria depois do alarme -> não avisa.
+        val s = ShiftSchedule(ref, LocalTime.of(6, 0), LocalTime.of(19, 0))
+        val r = s.nextReminder(LocalDateTime.of(2026, 12, 13, 10, 0), LocalTime.of(20, 0))
+        assertEquals(null, r)
+        // Aviso 18:00 vem antes do alarme das 19:00 -> avisa.
+        val r2 = s.nextReminder(LocalDateTime.of(2026, 12, 13, 10, 0), LocalTime.of(18, 0))!!
+        assertEquals(LocalDateTime.of(2026, 12, 13, 18, 0), r2.first)
+    }
+
+    @Test
+    fun avisoPulaPlantaoSemAlarme() {
+        val s = day.copy(skipped = setOf(ref))
+        val (_, shift) = s.nextReminder(LocalDateTime.of(2026, 12, 13, 10, 0), LocalTime.of(20, 0))!!
+        assertEquals(ref.plusDays(2), shift.date)
+    }
+
+    @Test
+    fun resumoDoMes() {
+        val s = day.copy(extra = setOf(LocalDate.of(2026, 12, 15)))
+        val list = s.shiftsInMonth(java.time.YearMonth.of(2026, 12))
+        // Dezembro/2026 com plantão no dia 14 (par a partir do 2): 2,4,...,30 = 15 plantões + 1 FT
+        assertEquals(16, list.size)
+        assertEquals(1, list.count { it.extra })
+    }
+
     private fun daysBetween(a: LocalDate, b: LocalDate) =
         java.time.temporal.ChronoUnit.DAYS.between(a, b).toInt()
 }

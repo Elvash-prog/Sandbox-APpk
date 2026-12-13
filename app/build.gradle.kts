@@ -44,5 +44,7 @@ android {
 }
 
 dependencies {
+    // Só para compartilhar a imagem do mês (FileProvider).
+    implementation("androidx.core:core:1.13.1")
     testImplementation("junit:junit:4.13.2")
 }

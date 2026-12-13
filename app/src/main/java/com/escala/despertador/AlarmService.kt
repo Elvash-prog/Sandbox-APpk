@@ -26,16 +26,32 @@ class AlarmService : Service() {
     private var vibrator: Vibrator? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private val handler = Handler(Looper.getMainLooper())
+    private var mode = Mode.NORMAL
+
+    /** NORMAL = alarme/soneca; REINFORCE = reforço ("Já levantou?"); TEST = botão Testar. */
+    enum class Mode { NORMAL, REINFORCE, TEST }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_DISMISS -> { finishRinging(); return START_NOT_STICKY }
+            ACTION_DISMISS -> {
+                // Reforço: depois de desligar, toca de novo em X min se não confirmar que acordou.
+                val minutes = Prefs(this).reinforceMinutes
+                if (mode == Mode.NORMAL && minutes > 0) {
+                    AlarmScheduler.scheduleCheck(this, minutes)
+                    Notifications.showCheck(this, Notifications.checkTimeFrom(minutes))
+                }
+                finishRinging(); return START_NOT_STICKY
+            }
             ACTION_SNOOZE -> {
                 AlarmScheduler.snooze(this, Prefs(this).snoozeMinutes)
                 finishRinging(); return START_NOT_STICKY
             }
+        }
+        if (player == null) {
+            mode = runCatching { Mode.valueOf(intent?.getStringExtra(EXTRA_MODE) ?: "") }.getOrDefault(Mode.NORMAL)
+            current = mode
         }
         startForegroundCompat()
         if (player == null) startRinging()
@@ -60,6 +76,21 @@ class AlarmService : Service() {
         player = createPlayer(prefs.ringtone)
             ?: createPlayer(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
             ?: createPlayer(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))
+
+        // Volume crescente: começa em 10% e chega a 100% em RAMP_MS.
+        if (prefs.rampVolume && mode != Mode.REINFORCE) {
+            val startAt = System.currentTimeMillis()
+            player?.setVolume(0.1f, 0.1f)
+            handler.post(object : Runnable {
+                override fun run() {
+                    val p = player ?: return
+                    val f = ((System.currentTimeMillis() - startAt).toFloat() / RAMP_MS).coerceIn(0f, 1f)
+                    val v = 0.1f + 0.9f * f * f // curva suave: sobe devagar no começo
+                    runCatching { p.setVolume(v, v) }
+                    if (f < 1f) handler.postDelayed(this, 500)
+                }
+            })
+        }
 
         if (prefs.vibrate) {
             vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -107,6 +138,7 @@ class AlarmService : Service() {
     }
 
     override fun onDestroy() {
+        current = null
         handler.removeCallbacksAndMessages(null)
         player?.run { try { stop() } catch (_: Exception) {}; release() }
         player = null
@@ -156,9 +188,16 @@ class AlarmService : Service() {
         private const val CHANNEL = "alarme"
         private const val NOTIF_ID = 42
         private const val MAX_RING_MS = 10 * 60_000L
+        private const val RAMP_MS = 45_000L
+        private const val EXTRA_MODE = "mode"
 
-        fun start(context: Context) {
-            context.startForegroundService(Intent(context, AlarmService::class.java))
+        /** Modo do alarme tocando agora (para a tela mostrar "Já levantou?"), ou null. */
+        @Volatile var current: Mode? = null
+
+        fun start(context: Context, mode: Mode = Mode.NORMAL) {
+            context.startForegroundService(
+                Intent(context, AlarmService::class.java).putExtra(EXTRA_MODE, mode.name),
+            )
         }
 
         fun send(context: Context, action: String) {

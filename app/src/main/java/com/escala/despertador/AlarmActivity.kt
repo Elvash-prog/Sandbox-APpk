@@ -48,7 +48,13 @@ class AlarmActivity : Activity() {
             LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", br)).replaceFirstChar { it.titlecase(br) }
         findViewById<TextView>(R.id.subtitle).text =
             getString(R.string.ringing_subtitle, prefs.shiftStart.format(hhmm))
-        findViewById<TextView>(R.id.kind).setText(if (isFt(prefs)) R.string.ringing_kind_ft else R.string.ringing_kind_shift)
+        findViewById<TextView>(R.id.kind).setText(
+            when {
+                AlarmService.current == AlarmService.Mode.REINFORCE -> R.string.ringing_kind_reinforce
+                isFt(prefs) -> R.string.ringing_kind_ft
+                else -> R.string.ringing_kind_shift
+            },
+        )
 
         pulse(findViewById(R.id.pulseOuter), 0L)
         pulse(findViewById(R.id.pulseInner), 600L)
