@@ -98,6 +98,14 @@ scroll_top
 tap_text "Dia de plantão" && shot 6c-dia-de-plantao 3
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
+# 3d. Relógio (horário do alarme): grade de horas e depois de minutos
+scroll_top
+if tap_text "Horário do alarme"; then
+  shot 6d-relogio-horas 2
+  tap_text "06" && shot 6e-relogio-minutos 2
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+
 # 4. Ações de um dia (toque no "hoje" da faixa)
 scroll_top
 tap_text "hoje" && shot 7-acoes-do-dia 3

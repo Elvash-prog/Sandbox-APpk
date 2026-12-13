@@ -77,6 +77,8 @@
     <string name="cal_info_range_end">Começa em %1$s. Agora toque no último dia.</string>
     <string name="cal_info_range_done">De %1$s a %2$s: ⭐ %3$d FT(s) nos dias de folga. Os plantões normais continuam.</string>
     <string name="ok">OK</string>
+    <string name="time_pick_hour">Toque na hora</string>
+    <string name="time_pick_minute">Agora os minutos (ou toque na hora para trocar)</string>
     <string name="ft_already_shift">%1$s já é dia de plantão normal.</string>
     <string name="ft_added">%1$d FT(s) marcada(s). Depois o alarme volta ao dia sim, dia não.</string>
     <string name="ft_period_none">Todos os dias desse período já são plantão normal.</string>

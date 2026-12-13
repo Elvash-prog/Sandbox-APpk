@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.NotificationManager
-import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -118,11 +117,11 @@ class MainActivity : Activity() {
         rowRef = settingRow(scale, R.drawable.ic_event, R.string.row_ref) { pickReferenceDate() }
         divider(scale)
         rowShift = settingRow(scale, R.drawable.ic_work, R.string.row_shift) {
-            pickTime(prefs.shiftStart) { prefs.shiftStart = it; changed() }
+            pickTime(R.string.row_shift, prefs.shiftStart) { prefs.shiftStart = it; changed() }
         }
         divider(scale)
         rowAlarm = settingRow(scale, R.drawable.ic_alarm_tint, R.string.row_alarm) {
-            pickTime(prefs.alarmTime) { prefs.alarmTime = it; changed() }
+            pickTime(R.string.row_alarm, prefs.alarmTime) { prefs.alarmTime = it; changed() }
         }
 
         val sound = findViewById<LinearLayout>(R.id.soundCard)
@@ -612,8 +611,8 @@ class MainActivity : Activity() {
         CalendarDialog(this, null, CalendarDialog.Mode.Single(titleRes, initial, done)).show()
     }
 
-    private fun pickTime(current: LocalTime, done: (LocalTime) -> Unit) {
-        TimePickerDialog(this, { _, h, m -> done(LocalTime.of(h, m)) }, current.hour, current.minute, true).show()
+    private fun pickTime(title: Int, current: LocalTime, done: (LocalTime) -> Unit) {
+        TimeDialog(this, title, current, done).show()
     }
 
     private fun pickSnooze() {
