@@ -103,6 +103,11 @@ class AlarmActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (AlarmService.current != null) AlarmService.send(this, AlarmService.ACTION_SCREEN_SHOWN)
+    }
+
     override fun onDestroy() {
         unregisterReceiver(closer)
         super.onDestroy()

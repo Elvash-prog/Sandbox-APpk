@@ -101,8 +101,14 @@
 
     <!-- Alarme: extras -->
     <string name="section_alarm">Alarme</string>
+    <string name="volume">Volume do alarme</string>
+    <string name="volume_value">%1$d%% — ajusta sozinho na hora de tocar</string>
+    <string name="volume_option">%1$d%%</string>
+    <string name="volume_phone">Usa o volume de alarme do celular</string>
+    <string name="volume_phone_short">O que estiver no celular</string>
+    <string name="channel_quiet_name">Alarme tocando (tela aberta)</string>
     <string name="ramp">Volume crescente</string>
-    <string name="ramp_value">Começa baixinho e vai aumentando</string>
+    <string name="ramp_value">Começa mais baixo e chega ao máximo em 20 s</string>
     <string name="reinforce">Alarme de reforço</string>
     <string name="reinforce_value">Toca de novo %1$d min depois, se você não confirmar que acordou</string>
     <string name="reinforce_off">Desligado</string>

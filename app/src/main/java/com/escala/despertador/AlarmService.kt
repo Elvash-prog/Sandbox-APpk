@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.os.Build
@@ -27,6 +28,7 @@ class AlarmService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private val handler = Handler(Looper.getMainLooper())
     private var mode = Mode.NORMAL
+    private var savedAlarmVolume = -1
 
     /** NORMAL = alarme/soneca; REINFORCE = reforço ("Já levantou?"); TEST = botão Testar. */
     enum class Mode { NORMAL, REINFORCE, TEST }
@@ -43,6 +45,13 @@ class AlarmService : Service() {
                     Notifications.showCheck(this, Notifications.checkTimeFrom(minutes))
                 }
                 finishRinging(); return START_NOT_STICKY
+            }
+            ACTION_SCREEN_SHOWN -> {
+                // A tela do alarme já está aberta: troca a notificação por uma discreta,
+                // para não ficar o aviso flutuante por cima dos botões.
+                if (player == null) { stopSelf(); return START_NOT_STICKY }
+                getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(quiet = true))
+                return START_NOT_STICKY
             }
             ACTION_SNOOZE -> {
                 AlarmScheduler.snooze(this, Prefs(this).snoozeMinutes)
@@ -77,17 +86,34 @@ class AlarmService : Service() {
             ?: createPlayer(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
             ?: createPlayer(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))
 
-        // Volume crescente: começa em 10% e chega a 100% em RAMP_MS.
+        // Sobe o volume de alarme do celular enquanto toca (e devolve como estava depois).
+        val pct = prefs.alarmVolume
+        if (pct > 0) {
+            runCatching {
+                val am = getSystemService(AudioManager::class.java)
+                val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+                val target = ((max * pct + 99) / 100).coerceIn(1, max)
+                val now = am.getStreamVolume(AudioManager.STREAM_ALARM)
+                if (now < target) {
+                    savedAlarmVolume = now
+                    am.setStreamVolume(AudioManager.STREAM_ALARM, target, 0)
+                }
+            }
+        }
+
+        // Volume crescente: começa em ~25% (-12 dB) e chega ao máximo em RAMP_MS,
+        // subindo por igual ao ouvido (linear em decibéis).
         if (prefs.rampVolume && mode != Mode.REINFORCE) {
             val startAt = System.currentTimeMillis()
-            player?.setVolume(0.1f, 0.1f)
+            fun gain(f: Float) = Math.pow(10.0, (RAMP_START_DB * (1f - f)) / 20.0).toFloat()
+            player?.setVolume(gain(0f), gain(0f))
             handler.post(object : Runnable {
                 override fun run() {
                     val p = player ?: return
                     val f = ((System.currentTimeMillis() - startAt).toFloat() / RAMP_MS).coerceIn(0f, 1f)
-                    val v = 0.1f + 0.9f * f * f // curva suave: sobe devagar no começo
+                    val v = gain(f)
                     runCatching { p.setVolume(v, v) }
-                    if (f < 1f) handler.postDelayed(this, 500)
+                    if (f < 1f) handler.postDelayed(this, 250)
                 }
             })
         }
@@ -143,12 +169,29 @@ class AlarmService : Service() {
         player?.run { try { stop() } catch (_: Exception) {}; release() }
         player = null
         vibrator?.cancel()
+        if (savedAlarmVolume >= 0) {
+            runCatching {
+                getSystemService(AudioManager::class.java)
+                    .setStreamVolume(AudioManager.STREAM_ALARM, savedAlarmVolume, 0)
+            }
+            savedAlarmVolume = -1
+        }
         wakeLock?.takeIf { it.isHeld }?.release()
         super.onDestroy()
     }
 
-    private fun buildNotification(): Notification {
+    private fun buildNotification(quiet: Boolean = false): Notification {
         val nm = getSystemService(NotificationManager::class.java)
+        if (quiet && nm.getNotificationChannel(CHANNEL_QUIET) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_QUIET, getString(R.string.channel_quiet_name), NotificationManager.IMPORTANCE_LOW).apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                    setShowBadge(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                },
+            )
+        }
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_HIGH).apply {
@@ -167,14 +210,15 @@ class AlarmService : Service() {
         val snooze = PendingIntent.getService(this, 11, Intent(this, AlarmService::class.java).setAction(ACTION_SNOOZE), flags)
         val dismiss = PendingIntent.getService(this, 12, Intent(this, AlarmService::class.java).setAction(ACTION_DISMISS), flags)
 
-        return Notification.Builder(this, CHANNEL)
+        return Notification.Builder(this, if (quiet) CHANNEL_QUIET else CHANNEL)
             .setSmallIcon(R.drawable.ic_alarm)
             .setContentTitle(getString(R.string.ringing_title))
             .setContentText(getString(R.string.ringing_text))
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
-            .setFullScreenIntent(screen, true)
+            .setOnlyAlertOnce(true)
+            .apply { if (!quiet) setFullScreenIntent(screen, true) }
             .setContentIntent(screen)
             .addAction(Notification.Action.Builder(null, getString(R.string.snooze), snooze).build())
             .addAction(Notification.Action.Builder(null, getString(R.string.dismiss), dismiss).build())
@@ -185,10 +229,13 @@ class AlarmService : Service() {
         const val ACTION_SNOOZE = "com.escala.despertador.SNOOZE"
         const val ACTION_DISMISS = "com.escala.despertador.DISMISS"
         const val ACTION_CLOSE_SCREEN = "com.escala.despertador.CLOSE_SCREEN"
+        const val ACTION_SCREEN_SHOWN = "com.escala.despertador.SCREEN_SHOWN"
         private const val CHANNEL = "alarme"
+        private const val CHANNEL_QUIET = "alarme_tela"
         private const val NOTIF_ID = 42
         private const val MAX_RING_MS = 10 * 60_000L
-        private const val RAMP_MS = 45_000L
+        private const val RAMP_MS = 20_000L
+        private const val RAMP_START_DB = -12f
         private const val EXTRA_MODE = "mode"
 
         /** Modo do alarme tocando agora (para a tela mostrar "Já levantou?"), ou null. */

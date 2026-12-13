@@ -56,6 +56,7 @@ class MainActivity : Activity() {
     private lateinit var rowSnooze: View
     private lateinit var vibrateSwitch: Switch
     private lateinit var rampSwitch: Switch
+    private lateinit var rowVolume: View
     private lateinit var remindSwitch: Switch
     private lateinit var rowReinforce: View
     private lateinit var rowRemind: View
@@ -209,6 +210,8 @@ class MainActivity : Activity() {
         }
         val rowVibrate = settingRow(sound, R.drawable.ic_vibrate, R.string.vibrate, vibrateSwitch) { vibrateSwitch.toggle() }
         rowVibrate.findViewById<TextView>(R.id.value).setText(R.string.vibrate_value)
+        divider(sound)
+        rowVolume = settingRow(sound, R.drawable.ic_volume, R.string.volume) { pickVolume() }
         divider(sound)
         rampSwitch = Switch(this).apply { setOnCheckedChangeListener { _, on -> prefs.rampVolume = on } }
         settingRow(sound, R.drawable.ic_volume, R.string.ramp, rampSwitch) { rampSwitch.toggle() }
@@ -393,6 +396,10 @@ class MainActivity : Activity() {
         setValue(rowSnooze, getString(R.string.snooze_value, prefs.snoozeMinutes))
         vibrateSwitch.isChecked = prefs.vibrate
         rampSwitch.isChecked = prefs.rampVolume
+        setValue(
+            rowVolume,
+            if (prefs.alarmVolume == 0) getString(R.string.volume_phone) else getString(R.string.volume_value, prefs.alarmVolume),
+        )
         remindSwitch.isChecked = prefs.remindEnabled
         setValue(
             rowReinforce,
@@ -698,6 +705,22 @@ class MainActivity : Activity() {
                 options.indexOf(prefs.snoozeMinutes),
             ) { d, i ->
                 prefs.snoozeMinutes = options[i]
+                changed()
+                d.dismiss()
+            }
+            .show()
+    }
+
+    private fun pickVolume() {
+        val options = intArrayOf(100, 80, 60, 0)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.volume)
+            .setSingleChoiceItems(
+                options.map { if (it == 0) getString(R.string.volume_phone_short) else getString(R.string.volume_option, it) }
+                    .toTypedArray(),
+                options.indexOf(prefs.alarmVolume).coerceAtLeast(0),
+            ) { d, i ->
+                prefs.alarmVolume = options[i]
                 changed()
                 d.dismiss()
             }

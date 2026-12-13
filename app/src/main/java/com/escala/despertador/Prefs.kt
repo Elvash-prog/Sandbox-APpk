@@ -81,6 +81,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("ramp", true)
         set(v) = sp.edit().putBoolean("ramp", v).apply()
 
+    /** Volume do alarme em % do máximo (0 = usa o volume que estiver no celular). */
+    var alarmVolume: Int
+        get() = sp.getInt("alarmVolume", 100)
+        set(v) = sp.edit().putInt("alarmVolume", v).apply()
+
     /** Hora (epoch ms) do reforço pendente, ou 0. */
     var checkAt: Long
         get() = sp.getLong("checkAt", 0)
