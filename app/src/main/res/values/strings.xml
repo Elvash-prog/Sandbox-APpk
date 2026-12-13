@@ -22,10 +22,13 @@
     <string name="ft_none">Nenhuma FT marcada. Marque os dias de folga em que você vai trabalhar: o alarme toca neles no mesmo horário e depois a escala segue normal.</string>
     <string name="ft_summary">%1$d FT(s) marcada(s): %2$s</string>
     <string name="ft_tomorrow">FT amanhã</string>
-    <string name="ft_day">FT num dia…</string>
+    <string name="ft_day">Escolher dias…</string>
+    <string name="ft_cal_legend">Toque nos dias de folga para marcar ou desmarcar FT. Dias com contorno já são plantão normal.</string>
+    <string name="ft_cal_count">%1$d FT(s) selecionada(s)</string>
+    <string name="ft_cal_shift_day">Esse dia já é plantão normal.</string>
+    <string name="save">Salvar</string>
     <string name="ft_period">FT num período…</string>
     <string name="ft_clear">Remover FTs</string>
-    <string name="ft_pick_day">Dia da FT</string>
     <string name="ft_pick_start">Primeiro dia do período</string>
     <string name="ft_pick_end">Último dia do período</string>
     <string name="ft_already_shift">%1$s já é dia de plantão normal.</string>

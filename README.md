@@ -18,7 +18,7 @@ O APK é gerado sozinho pelo GitHub Actions a cada mudança no código (`.github
 4. Em **Próximos plantões**, toque num dia para **pular** o alarme dele (férias, troca de plantão, atestado). Toque de novo para voltar.
 5. Em **FT (plantão extra)**, marque os dias de folga em que você vai trabalhar. O alarme toca neles no mesmo horário dos plantões e, quando acabam, a escala volta ao dia sim, dia não.
    - **FT amanhã**: para cobrir só o dia seguinte.
-   - **FT num dia…**: escolhe um dia no calendário.
+   - **Escolher dias…**: abre um calendário onde você toca em quantos dias quiser (ex.: 3 FTs separadas no mês) e salva tudo de uma vez. Dá para trocar de mês com ‹ › e tocar de novo num dia para desmarcar.
    - **FT num período…**: escolhe o primeiro e o último dia (ex.: um mês inteiro cobrindo férias) e o alarme toca **todo dia** nesse período.
    - Na lista de próximos plantões as FTs aparecem em laranja. Toque numa FT para desmarcá-la, ou use **Remover FTs** para limpar todas.
 6. Use **Testar o alarme agora** para conferir o som e a tela.

@@ -52,9 +52,7 @@ class MainActivity : Activity() {
             pickTime(prefs.alarmTime) { prefs.alarmTime = it; changed() }
         }
         findViewById<View>(R.id.ftTomorrow).setOnClickListener { addFt(LocalDate.now().plusDays(1)) }
-        findViewById<View>(R.id.ftDay).setOnClickListener {
-            pickDate(R.string.ft_pick_day, LocalDate.now().plusDays(1)) { addFt(it) }
-        }
+        findViewById<View>(R.id.ftDay).setOnClickListener { openFtCalendar() }
         findViewById<View>(R.id.ftPeriod).setOnClickListener { pickFtPeriod() }
         findViewById<View>(R.id.ftClear).setOnClickListener { confirmClearFt() }
         findViewById<View>(R.id.rowSnooze).setOnClickListener { pickSnooze() }
@@ -278,6 +276,17 @@ class MainActivity : Activity() {
         prefs.skipped = prefs.skipped - date
         toast(getString(R.string.ft_added, 1))
         changed()
+    }
+
+    /** Calendário para marcar/desmarcar várias FTs separadas de uma vez. */
+    private fun openFtCalendar() {
+        if (!prefs.configured) { toast(getString(R.string.not_configured)); return }
+        FtCalendarDialog(this, prefs.schedule(), prefs.extra) { chosen ->
+            val added = chosen - prefs.extra
+            prefs.extra = chosen
+            prefs.skipped = prefs.skipped - added
+            changed()
+        }.show()
     }
 
     private fun pickFtPeriod() {
