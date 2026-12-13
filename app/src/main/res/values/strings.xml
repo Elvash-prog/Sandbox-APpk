@@ -10,7 +10,7 @@
 
     <!-- Primeira configuração -->
     <string name="setup_title">Vamos configurar</string>
-    <string name="setup_text">Quando é o seu próximo plantão? A partir dele o app calcula todos os outros, dia sim, dia não.</string>
+    <string name="setup_text">Quando é o seu próximo plantão? A partir dele o app calcula todos os outros, dia sim, dia não. Os horários você ajusta depois na aba Ajustes.</string>
     <string name="today">Hoje</string>
     <string name="tomorrow">Amanhã</string>
     <string name="other_day">Outro dia</string>
@@ -123,8 +123,13 @@
     <string name="check_awake">Estou acordado ✔</string>
     <string name="ringing_kind_reinforce">Já levantou? 👀</string>
 
+    <!-- Abas -->
+    <string name="tab_home">Início</string>
+    <string name="tab_month">Mês</string>
+    <string name="tab_settings">Ajustes</string>
+
     <!-- Mês inteiro -->
-    <string name="open_month">📅  Ver o mês inteiro</string>
+    <string name="open_month">Ver o mês inteiro</string>
     <string name="month_title">Minha escala</string>
     <string name="month_summary">%1$d plantões · %2$d FT(s) · %3$d pulado(s)</string>
     <string name="month_share">Compartilhar como imagem</string>

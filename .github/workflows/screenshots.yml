@@ -47,6 +47,11 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash scripts/screenshots.sh
 
+      - name: Apagar prints antigos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete screenshots --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+
       - name: Publicar prints (Release "screenshots")
         uses: softprops/action-gh-release@v2
         with:

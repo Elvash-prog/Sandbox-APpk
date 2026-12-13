@@ -74,18 +74,33 @@ adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/desper
 adb shell am start -n $PKG/.MainActivity
 shot 2-inicio 6
 adb shell input swipe 540 1900 540 700 400
-shot 3-escala 2
-adb shell input swipe 540 1900 540 700 400
-shot 4-alarme-opcoes 2
-adb shell input swipe 540 1900 540 400 400
-shot 5-proximos 2
+shot 3-inicio-baixo 2
 
-# 3. Calendário de FT
+# Aba Mês
+tap_text "Mês" && shot 4-aba-mes 3
+
+# Aba Ajustes
+tap_text "Ajustes" && shot 5-aba-ajustes 3
+adb shell input swipe 540 1900 540 700 400
+shot 5b-ajustes-alarme 2
+adb shell input swipe 540 1900 540 500 400
+shot 5c-ajustes-backup 2
+
+# Calendários e relógio
+scroll_top
+tap_text "Dia de plantão" && shot 6c-dia-de-plantao 3
+adb shell input keyevent KEYCODE_BACK; sleep 1
+scroll_top
+if tap_text "Horário do alarme"; then
+  shot 6d-relogio-horas 2
+  tap_text "06" && shot 6e-relogio-minutos 2
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+
+tap_text "Início"; sleep 1
 scroll_top
 tap_text "Vários dias" && shot 6-calendario-ft 3
 adb shell input keyevent KEYCODE_BACK; sleep 1
-
-# 3b. Período de FT (toca no primeiro e no último dia)
 scroll_top
 if tap_text "Período"; then
   sleep 2
@@ -95,32 +110,13 @@ if tap_text "Período"; then
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 
-# 3c. Escolher o dia de plantão
-scroll_top
-tap_text "Dia de plantão" && shot 6c-dia-de-plantao 3
-adb shell input keyevent KEYCODE_BACK; sleep 1
-
-# 3d. Relógio (horário do alarme): grade de horas e depois de minutos
-scroll_top
-if tap_text "Horário do alarme"; then
-  shot 6d-relogio-horas 2
-  tap_text "06" && shot 6e-relogio-minutos 2
-  adb shell input keyevent KEYCODE_BACK; sleep 1
-fi
-
-# 3e. Mês inteiro
-scroll_top
-if tap_text "~Ver o mês inteiro"; then
-  shot 6f-mes-inteiro 3
-  adb shell input keyevent KEYCODE_BACK; sleep 1
-fi
-
 # 4. Ações de um dia (toque no "hoje" da faixa)
 scroll_top
 tap_text "hoje" && shot 7-acoes-do-dia 3
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
-# 5. Tela do alarme (botão Testar)
+# 5. Tela do alarme (botão Testar, na aba Ajustes)
+tap_text "Ajustes"; sleep 1
 tap_text "Testar o alarme" && shot 8-alarme 4
 adb shell am stopservice -n $PKG/.AlarmService >/dev/null 2>&1 || true
 ls -la "$OUT"

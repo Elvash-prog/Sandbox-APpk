@@ -40,10 +40,6 @@
             android:turnScreenOn="true"
             android:taskAffinity="" />
 
-        <activity
-            android:name=".MonthActivity"
-            android:exported="false" />
-
         <receiver
             android:name=".AwakeReceiver"
             android:exported="false" />

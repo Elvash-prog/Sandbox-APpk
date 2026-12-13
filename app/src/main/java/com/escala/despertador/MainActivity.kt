@@ -60,6 +60,12 @@ class MainActivity : Activity() {
     private lateinit var rowReinforce: View
     private lateinit var rowRemind: View
 
+    // Abas: 0 = Início, 1 = Mês, 2 = Ajustes
+    private lateinit var monthPage: MonthPage
+    private var tab = 0
+    private val tabs = listOf(R.id.tabHome, R.id.tabMonth, R.id.tabSettings)
+    private val navItems = mutableListOf<LinearLayout>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -67,6 +73,9 @@ class MainActivity : Activity() {
 
         buildRows()
         buildLegend()
+        monthPage = MonthPage(this, findViewById(R.id.monthPage))
+        buildNav()
+        selectTab(savedInstanceState?.getInt("tab") ?: 0)
         findViewById<TextView>(R.id.version).text =
             "Despertador 12x36 · versão " + packageManager.getPackageInfo(packageName, 0).versionName
 
@@ -78,7 +87,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.setupTomorrow).setOnClickListener { setReference(LocalDate.now().plusDays(1)) }
         findViewById<View>(R.id.setupOther).setOnClickListener { pickReferenceDate() }
 
-        findViewById<View>(R.id.openMonth).setOnClickListener { startActivity(Intent(this, MonthActivity::class.java)) }
+        findViewById<View>(R.id.openMonth).setOnClickListener { selectTab(1) }
         findViewById<View>(R.id.ftTomorrow).setOnClickListener { addFt(LocalDate.now().plusDays(1)) }
         findViewById<View>(R.id.ftDay).setOnClickListener { openFtCalendar() }
         findViewById<View>(R.id.ftPeriod).setOnClickListener { pickFtPeriod() }
@@ -89,6 +98,67 @@ class MainActivity : Activity() {
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("tab", tab)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        // Voltar numa aba que não é o Início volta para o Início.
+        if (tab != 0) selectTab(0) else @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
+    // ---------------------------------------------------------------- abas
+
+    private fun buildNav() {
+        val bar = findViewById<LinearLayout>(R.id.navBar)
+        listOf(
+            R.drawable.ic_home to R.string.tab_home,
+            R.drawable.ic_event to R.string.tab_month,
+            R.drawable.ic_settings to R.string.tab_settings,
+        ).forEachIndexed { i, (icon, label) ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                contentDescription = getString(label)
+                setOnClickListener { selectTab(i) }
+            }
+            item.addView(ImageView(this).apply {
+                setImageResource(icon)
+                setPadding(dp(18), dp(4), dp(18), dp(4))
+            }, LinearLayout.LayoutParams(dp(64), dp(32)))
+            item.addView(TextView(this).apply {
+                setText(label)
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setPadding(0, dp(4), 0, 0)
+            })
+            bar.addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            navItems += item
+        }
+    }
+
+    private fun selectTab(i: Int) {
+        tab = i
+        tabs.forEachIndexed { k, id -> findViewById<View>(id).visibility = if (k == i) View.VISIBLE else View.GONE }
+        navItems.forEachIndexed { k, item ->
+            val on = k == i
+            val icon = item.getChildAt(0) as ImageView
+            val text = item.getChildAt(1) as TextView
+            icon.imageTintList = ColorStateList.valueOf(getColor(if (on) R.color.on_accent else R.color.muted))
+            icon.background = if (on) GradientDrawable().apply {
+                cornerRadius = dp(100).toFloat()
+                setColor(getColor(R.color.accent))
+            } else null
+            text.setTextColor(getColor(if (on) R.color.text else R.color.muted))
+            text.typeface = Typeface.create(if (on) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+        }
+        if (i == 1) monthPage.show()
+        findViewById<View>(tabs[i]).scrollTo(0, 0)
     }
 
     override fun onResume() {
@@ -249,6 +319,7 @@ class MainActivity : Activity() {
         renderRows(sched)
         renderFt(sched)
         renderWarnings()
+        if (tab == 1) monthPage.render()
         if (configured) {
             renderStrip(sched)
             renderUpcoming(sched)
