@@ -26,7 +26,9 @@ t = sys.argv[1]
 x = open('/tmp/ui.xml', encoding='utf-8').read()
 for m in re.finditer(r'<node [^>]*>', x):
     n = m.group(0)
-    if f'text="{t}"' in n:
+    m2 = re.search(r' text="([^"]*)"', n)
+    txt = m2.group(1) if m2 else None
+    if txt is not None and (txt == t or (t.startswith('~') and t[1:] in txt)):
         a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
         print((a + c) // 2, (b + d) // 2)
         break
@@ -108,7 +110,7 @@ fi
 
 # 3e. Mês inteiro
 scroll_top
-if tap_text "📅  Ver o mês inteiro"; then
+if tap_text "~Ver o mês inteiro"; then
   shot 6f-mes-inteiro 3
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
