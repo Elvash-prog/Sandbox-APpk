@@ -41,18 +41,29 @@ class Prefs(context: Context) {
         get() = sp.getString("ringtone", null)?.let(Uri::parse) ?: Settings.System.DEFAULT_ALARM_ALERT_URI
         set(v) = sp.edit().putString("ringtone", v.toString()).apply()
 
+    /** Plantões em que o alarme não toca. */
     var skipped: Set<LocalDate>
-        get() = sp.getStringSet("skipped", emptySet())!!.map { LocalDate.ofEpochDay(it.toLong()) }.toSet()
-        set(v) {
-            // Guarda só os que ainda não passaram, para a lista não crescer sem fim.
-            val limit = LocalDate.now().minusDays(3)
-            sp.edit().putStringSet("skipped", v.filter { it.isAfter(limit) }.map { it.toEpochDay().toString() }.toSet()).apply()
-        }
+        get() = getDates("skipped")
+        set(v) = putDates("skipped", v)
+
+    /** FTs: dias de folga em que vai trabalhar (plantão extra). */
+    var extra: Set<LocalDate>
+        get() = getDates("extra")
+        set(v) = putDates("extra", v)
+
+    private fun getDates(key: String): Set<LocalDate> =
+        sp.getStringSet(key, emptySet())!!.map { LocalDate.ofEpochDay(it.toLong()) }.toSet()
+
+    private fun putDates(key: String, v: Set<LocalDate>) {
+        // Guarda só os que ainda não passaram, para a lista não crescer sem fim.
+        val limit = LocalDate.now().minusDays(3)
+        sp.edit().putStringSet(key, v.filter { it.isAfter(limit) }.map { it.toEpochDay().toString() }.toSet()).apply()
+    }
 
     /** Hora (epoch ms) de uma soneca pendente, ou 0. */
     var snoozeAt: Long
         get() = sp.getLong("snoozeAt", 0)
         set(v) = sp.edit().putLong("snoozeAt", v).apply()
 
-    fun schedule() = ShiftSchedule(referenceDate, shiftStart, alarmTime, skipped)
+    fun schedule() = ShiftSchedule(referenceDate, shiftStart, alarmTime, skipped, extra)
 }

@@ -18,6 +18,25 @@
     <string name="row_alarm_eve">Horário do alarme: %1$s (na véspera)</string>
     <string name="pick_ref_title">Escolha qualquer dia em que você trabalha</string>
 
+    <string name="section_ft">FT (plantão extra)</string>
+    <string name="ft_none">Nenhuma FT marcada. Marque os dias de folga em que você vai trabalhar: o alarme toca neles no mesmo horário e depois a escala segue normal.</string>
+    <string name="ft_summary">%1$d FT(s) marcada(s): %2$s</string>
+    <string name="ft_tomorrow">FT amanhã</string>
+    <string name="ft_day">FT num dia…</string>
+    <string name="ft_period">FT num período…</string>
+    <string name="ft_clear">Remover FTs</string>
+    <string name="ft_pick_day">Dia da FT</string>
+    <string name="ft_pick_start">Primeiro dia do período</string>
+    <string name="ft_pick_end">Último dia do período</string>
+    <string name="ft_already_shift">%1$s já é dia de plantão normal.</string>
+    <string name="ft_added">%1$d FT(s) marcada(s). Depois o alarme volta ao dia sim, dia não.</string>
+    <string name="ft_period_none">Todos os dias desse período já são plantão normal.</string>
+    <string name="ft_period_invalid">O último dia precisa ser depois do primeiro (máximo de 366 dias).</string>
+    <string name="ft_clear_confirm">Remover todas as FTs marcadas? A escala volta ao normal.</string>
+    <string name="ft_removed">FT de %1$s removida.</string>
+    <string name="yes_remove">Remover</string>
+    <string name="cancel">Cancelar</string>
+
     <string name="section_sound">Som</string>
     <string name="row_ringtone">Toque: %1$s</string>
     <string name="row_snooze">Soneca: %1$d minutos</string>
@@ -25,7 +44,8 @@
     <string name="test_alarm">Testar o alarme agora</string>
 
     <string name="section_upcoming">Próximos plantões</string>
-    <string name="upcoming_hint">Toque num plantão para pular o alarme (férias, troca, folga extra).</string>
+    <string name="upcoming_hint">Toque num plantão para pular o alarme (férias, troca, folga extra). Toque numa FT para desmarcá-la.</string>
+    <string name="ft_tag">FT</string>
     <string name="skipped_tag">PULADO</string>
 
     <string name="channel_name">Alarme tocando</string>

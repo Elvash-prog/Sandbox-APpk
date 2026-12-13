@@ -59,4 +59,40 @@ class ShiftScheduleTest {
         assertEquals(listOf(ref, ref.plusDays(2), ref.plusDays(4)), list.map { it.date })
         assertTrue(list[0].skipped)
     }
+
+    @Test
+    fun ftNoDiaSeguinteEDepoisVoltaAoNormal() {
+        // Plantão dia 14, FT dia 15 (seria folga), depois segue 16, 18, 20...
+        val s = day.copy(extra = setOf(ref.plusDays(1)))
+        val now = LocalDateTime.of(2026, 12, 14, 6, 0)
+        val list = s.upcoming(now, 4)
+        assertEquals(listOf(15, 16, 18, 20), list.map { it.date.dayOfMonth })
+        assertTrue(list[0].extra)
+        assertFalse(list[1].extra)
+        assertEquals(LocalDateTime.of(2026, 12, 15, 5, 30), s.nextAlarm(now)!!.alarm)
+    }
+
+    @Test
+    fun ftNumPeriodoTodoDia() {
+        // Cobrindo férias de 01/01 a 31/01: todo dia, sem duplicar os plantões normais.
+        val jan = (0L until 31L).map { LocalDate.of(2027, 1, 1).plusDays(it) }.toSet()
+        val s = day.copy(extra = jan)
+        val now = LocalDateTime.of(2026, 12, 31, 12, 0)
+        val list = s.upcoming(now, 33)
+        assertEquals(jan.sorted(), list.take(31).map { it.date })
+        // Depois de janeiro, volta ao dia sim, dia não.
+        assertEquals(2, daysBetween(list[31].date, list[32].date))
+        assertTrue(list.take(31).filter { s.isWorkDay(it.date) }.none { it.extra })
+    }
+
+    @Test
+    fun ftPuladoNaoToca() {
+        val ft = ref.plusDays(1)
+        val s = day.copy(extra = setOf(ft), skipped = setOf(ft))
+        val now = LocalDateTime.of(2026, 12, 14, 6, 0)
+        assertEquals(ref.plusDays(2), s.nextAlarm(now)!!.date)
+    }
+
+    private fun daysBetween(a: LocalDate, b: LocalDate) =
+        java.time.temporal.ChronoUnit.DAYS.between(a, b).toInt()
 }

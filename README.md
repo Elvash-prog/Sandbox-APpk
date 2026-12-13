@@ -16,7 +16,12 @@ O APK é gerado sozinho pelo GitHub Actions a cada mudança no código (`.github
    - Se o alarme for depois do início do plantão (ex.: alarme 23:00 para plantão 06:00), ele toca **na véspera**.
 3. Deixe **Alarme ligado** ativado. O cartão de cima mostra quando o próximo alarme vai tocar.
 4. Em **Próximos plantões**, toque num dia para **pular** o alarme dele (férias, troca de plantão, atestado). Toque de novo para voltar.
-5. Use **Testar o alarme agora** para conferir o som e a tela.
+5. Em **FT (plantão extra)**, marque os dias de folga em que você vai trabalhar. O alarme toca neles no mesmo horário dos plantões e, quando acabam, a escala volta ao dia sim, dia não.
+   - **FT amanhã**: para cobrir só o dia seguinte.
+   - **FT num dia…**: escolhe um dia no calendário.
+   - **FT num período…**: escolhe o primeiro e o último dia (ex.: um mês inteiro cobrindo férias) e o alarme toca **todo dia** nesse período.
+   - Na lista de próximos plantões as FTs aparecem em laranja. Toque numa FT para desmarcá-la, ou use **Remover FTs** para limpar todas.
+6. Use **Testar o alarme agora** para conferir o som e a tela.
 
 Quando toca, aparece uma tela por cima do bloqueio com **Soneca** e **Desligar**. Se ninguém mexer, para depois de 10 minutos e entra em soneca.
 

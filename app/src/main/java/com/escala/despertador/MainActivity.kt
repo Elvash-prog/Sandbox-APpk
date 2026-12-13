@@ -51,6 +51,12 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.rowAlarm).setOnClickListener {
             pickTime(prefs.alarmTime) { prefs.alarmTime = it; changed() }
         }
+        findViewById<View>(R.id.ftTomorrow).setOnClickListener { addFt(LocalDate.now().plusDays(1)) }
+        findViewById<View>(R.id.ftDay).setOnClickListener {
+            pickDate(R.string.ft_pick_day, LocalDate.now().plusDays(1)) { addFt(it) }
+        }
+        findViewById<View>(R.id.ftPeriod).setOnClickListener { pickFtPeriod() }
+        findViewById<View>(R.id.ftClear).setOnClickListener { confirmClearFt() }
         findViewById<View>(R.id.rowSnooze).setOnClickListener { pickSnooze() }
         findViewById<View>(R.id.rowRingtone).setOnClickListener { pickRingtone() }
         findViewById<View>(R.id.test).setOnClickListener {
@@ -119,6 +125,7 @@ class MainActivity : Activity() {
         val toneName = RingtoneManager.getRingtone(this, prefs.ringtone)?.getTitle(this) ?: "Padrão"
         findViewById<TextView>(R.id.rowRingtone).text = getString(R.string.row_ringtone, toneName)
 
+        renderFt(sched)
         renderWarnings()
         renderUpcoming(sched)
     }
@@ -138,7 +145,7 @@ class MainActivity : Activity() {
         val box = findViewById<LinearLayout>(R.id.upcoming)
         box.removeAllViews()
         if (!prefs.configured) return
-        val list = sched.upcoming(LocalDateTime.now(), 12)
+        val list = sched.upcoming(LocalDateTime.now(), 14)
         list.forEachIndexed { i, s ->
             if (i > 0) box.addView(View(this).apply {
                 setBackgroundColor(getColor(R.color.divider))
@@ -147,18 +154,29 @@ class MainActivity : Activity() {
             val row = TextView(this).apply {
                 val alarmPart = if (s.alarm.toLocalDate() != s.date) "alarme ${s.alarm.format(dayFmt)} ${s.alarm.format(hhmm)}"
                 else "alarme ${s.alarm.format(hhmm)}"
-                text = if (s.skipped) "${s.date.format(dayFmt)}  ·  ${getString(R.string.skipped_tag)}"
-                else "${s.date.format(dayFmt)}  ·  plantão ${s.start.format(hhmm)}  ·  $alarmPart"
-                setTextColor(getColor(if (s.skipped) R.color.skipped else R.color.text))
+                val kind = if (s.extra) getString(R.string.ft_tag) else "plantão"
+                text = if (s.skipped) "${s.date.format(dayFmt)}  ·  $kind  ·  ${getString(R.string.skipped_tag)}"
+                else "${s.date.format(dayFmt)}  ·  $kind ${s.start.format(hhmm)}  ·  $alarmPart"
+                setTextColor(getColor(when {
+                    s.skipped -> R.color.skipped
+                    s.extra -> R.color.accent
+                    else -> R.color.text
+                }))
                 textSize = 15f
                 setPadding(dp(16), dp(14), dp(16), dp(14))
                 gravity = Gravity.CENTER_VERTICAL
                 isClickable = true
                 setBackgroundResource(android.R.drawable.list_selector_background)
                 setOnClickListener {
-                    val set = prefs.skipped.toMutableSet()
-                    if (!set.remove(s.date)) set.add(s.date)
-                    prefs.skipped = set
+                    if (s.extra && !s.skipped) {
+                        // Tocar numa FT desmarca a FT (o dia volta a ser folga).
+                        prefs.extra = prefs.extra - s.date
+                        toast(getString(R.string.ft_removed, s.date.format(dayFmt)))
+                    } else {
+                        val set = prefs.skipped.toMutableSet()
+                        if (!set.remove(s.date)) set.add(s.date)
+                        prefs.skipped = set
+                    }
                     changed()
                 }
             }
@@ -210,10 +228,89 @@ class MainActivity : Activity() {
 
     private fun pickReferenceDate() {
         val d = if (prefs.configured) prefs.referenceDate else LocalDate.now()
-        DatePickerDialog(this, { _, y, m, day -> setReference(LocalDate.of(y, m + 1, day)) }, d.year, d.monthValue - 1, d.dayOfMonth)
-            .apply { setTitle(R.string.pick_ref_title) }
+        pickDate(R.string.pick_ref_title, d) { setReference(it) }
+    }
+
+    private fun pickDate(titleRes: Int, initial: LocalDate, done: (LocalDate) -> Unit) {
+        DatePickerDialog(this, { _, y, m, day -> done(LocalDate.of(y, m + 1, day)) }, initial.year, initial.monthValue - 1, initial.dayOfMonth)
+            .apply { setTitle(titleRes) }
             .show()
     }
+
+    // ---------- FT (plantão extra) ----------
+
+    private fun renderFt(sched: ShiftSchedule) {
+        val today = LocalDate.now()
+        val fts = prefs.extra.filter { !it.isBefore(today) && !sched.isWorkDay(it) }.sorted()
+        findViewById<TextView>(R.id.ftSummary).text =
+            if (fts.isEmpty()) getString(R.string.ft_none)
+            else getString(R.string.ft_summary, fts.size, describeDates(fts))
+        findViewById<View>(R.id.ftClear).visibility = if (fts.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    /** "15/12, 20/12 e 01/01 a 31/01": junta dias seguidos (ou dia sim/dia não da escala) em períodos. */
+    private fun describeDates(dates: List<LocalDate>): String {
+        val sched = prefs.schedule()
+        val ddmm = DateTimeFormatter.ofPattern("dd/MM")
+        val groups = mutableListOf<MutableList<LocalDate>>()
+        for (d in dates) {
+            val last = groups.lastOrNull()?.last()
+            // Seguido = só tem dia de plantão normal no meio.
+            val contiguous = last != null && generateSequence(last.plusDays(1)) { it.plusDays(1) }
+                .takeWhile { it.isBefore(d) }.all { sched.isWorkDay(it) }
+            if (contiguous) groups.last().add(d) else groups.add(mutableListOf(d))
+        }
+        val parts = groups.map { g ->
+            if (g.size == 1) g.first().format(ddmm) else "${g.first().format(ddmm)} a ${g.last().format(ddmm)}"
+        }
+        val shown = parts.take(4)
+        val text = if (shown.size == 1) shown[0] else shown.dropLast(1).joinToString(", ") + " e " + shown.last()
+        return if (parts.size > 4) "$text…" else text
+    }
+
+    private fun addFt(date: LocalDate) {
+        if (!prefs.configured) { toast(getString(R.string.not_configured)); return }
+        if (prefs.schedule().isWorkDay(date)) {
+            toast(getString(R.string.ft_already_shift, date.format(dayFmt)))
+            return
+        }
+        prefs.extra = prefs.extra + date
+        prefs.skipped = prefs.skipped - date
+        toast(getString(R.string.ft_added, 1))
+        changed()
+    }
+
+    private fun pickFtPeriod() {
+        if (!prefs.configured) { toast(getString(R.string.not_configured)); return }
+        val tomorrow = LocalDate.now().plusDays(1)
+        pickDate(R.string.ft_pick_start, tomorrow) { start ->
+            pickDate(R.string.ft_pick_end, start.plusMonths(1).minusDays(1)) { end ->
+                val days = java.time.temporal.ChronoUnit.DAYS.between(start, end)
+                if (days < 0 || days > 366) { toast(getString(R.string.ft_period_invalid)); return@pickDate }
+                val sched = prefs.schedule()
+                val newFts = (0..days).map { start.plusDays(it) }.filter { !sched.isWorkDay(it) }
+                if (newFts.isEmpty()) { toast(getString(R.string.ft_period_none)); return@pickDate }
+                prefs.extra = prefs.extra + newFts
+                // Se algum plantão do período estava "pulado", volta a tocar: vai trabalhar todo dia.
+                prefs.skipped = prefs.skipped.filter { it.isBefore(start) || it.isAfter(end) }.toSet()
+                toast(getString(R.string.ft_added, newFts.size))
+                changed()
+            }
+        }
+    }
+
+    private fun confirmClearFt() {
+        android.app.AlertDialog.Builder(this)
+            .setMessage(R.string.ft_clear_confirm)
+            .setPositiveButton(R.string.yes_remove) { _, _ ->
+                prefs.extra = emptySet()
+                changed()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun toast(msg: String) = android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
 
     private fun pickTime(current: LocalTime, done: (LocalTime) -> Unit) {
         TimePickerDialog(this, { _, h, m -> done(LocalTime.of(h, m)) }, current.hour, current.minute, true).show()

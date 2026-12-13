@@ -16,20 +16,34 @@ import java.time.temporal.ChronoUnit
  *                  (ex.: alarme 23:00 para plantão 07:00), toca na véspera.
  * @param skipped plantões (pela data de início) em que o alarme NÃO deve tocar:
  *                férias, trocas, atestado...
+ * @param extra FTs: dias de folga em que a pessoa vai trabalhar mesmo assim
+ *              (cobrir férias, plantão extra). Tocam no mesmo horário.
  */
 data class ShiftSchedule(
     val referenceDate: LocalDate,
     val shiftStart: LocalTime,
     val alarmTime: LocalTime,
     val skipped: Set<LocalDate> = emptySet(),
+    val extra: Set<LocalDate> = emptySet(),
     val cycleDays: Int = 2,
 ) {
-    data class Shift(val date: LocalDate, val start: LocalDateTime, val alarm: LocalDateTime, val skipped: Boolean)
+    data class Shift(
+        val date: LocalDate,
+        val start: LocalDateTime,
+        val alarm: LocalDateTime,
+        val skipped: Boolean,
+        /** true = FT (plantão extra num dia que seria folga). */
+        val extra: Boolean,
+    )
 
+    /** Dia de plantão pela escala normal (sem contar FTs). */
     fun isWorkDay(date: LocalDate): Boolean =
         Math.floorMod(ChronoUnit.DAYS.between(referenceDate, date), cycleDays.toLong()) == 0L
 
-    /** Primeiro dia de plantão em [date] ou depois. */
+    /** Tem plantão nesse dia (escala normal ou FT)? */
+    fun hasShift(date: LocalDate): Boolean = isWorkDay(date) || date in extra
+
+    /** Primeiro dia de plantão da escala normal em [date] ou depois. */
     fun firstWorkDayOnOrAfter(date: LocalDate): LocalDate {
         val offset = Math.floorMod(ChronoUnit.DAYS.between(referenceDate, date), cycleDays.toLong())
         return if (offset == 0L) date else date.plusDays(cycleDays - offset)
@@ -41,29 +55,23 @@ data class ShiftSchedule(
     }
 
     fun shiftOn(date: LocalDate): Shift =
-        Shift(date, date.atTime(shiftStart), alarmFor(date), date in skipped)
+        Shift(date, date.atTime(shiftStart), alarmFor(date), date in skipped, !isWorkDay(date) && date in extra)
 
-    /** Plantões cujo alarme ainda não passou, a partir de [now], em ordem. */
-    fun upcoming(now: LocalDateTime, count: Int): List<Shift> {
+    /** Plantões (normais e FTs) a partir de [now], em ordem, com o alarme ainda por tocar. */
+    private fun shiftsFrom(now: LocalDateTime): Sequence<Shift> =
         // Começa um dia antes porque o alarme pode ser na véspera.
-        var d = firstWorkDayOnOrAfter(now.toLocalDate().minusDays(1))
-        val out = ArrayList<Shift>(count)
-        while (out.size < count) {
-            val s = shiftOn(d)
-            if (s.alarm.isAfter(now)) out += s
-            d = d.plusDays(cycleDays.toLong())
-        }
-        return out
-    }
+        generateSequence(now.toLocalDate().minusDays(1)) { it.plusDays(1) }
+            .take(MAX_DAYS)
+            .filter(::hasShift)
+            .map(::shiftOn)
+            .filter { it.alarm.isAfter(now) }
+
+    fun upcoming(now: LocalDateTime, count: Int): List<Shift> = shiftsFrom(now).take(count).toList()
 
     /** Próximo alarme que deve tocar (ignora os plantões pulados), ou null. */
-    fun nextAlarm(now: LocalDateTime): Shift? {
-        var d = firstWorkDayOnOrAfter(now.toLocalDate().minusDays(1))
-        repeat(1000) {
-            val s = shiftOn(d)
-            if (!s.skipped && s.alarm.isAfter(now)) return s
-            d = d.plusDays(cycleDays.toLong())
-        }
-        return null
+    fun nextAlarm(now: LocalDateTime): Shift? = shiftsFrom(now).firstOrNull { !it.skipped }
+
+    companion object {
+        private const val MAX_DAYS = 2000
     }
 }
