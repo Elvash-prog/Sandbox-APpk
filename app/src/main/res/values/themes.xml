@@ -18,6 +18,14 @@
         <item name="android:colorControlActivated">@color/accent</item>
         <item name="android:windowBackground">@drawable/dialog_bg</item>
         <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:timePickerStyle">@style/TimePickerStyle</item>
+    </style>
+
+    <style name="TimePickerStyle" parent="@android:style/Widget.Material.TimePicker">
+        <item name="android:headerBackground">@color/surface2</item>
+        <item name="android:numbersBackgroundColor">@color/surface2</item>
+        <item name="android:numbersSelectorColor">@color/accent</item>
+        <item name="android:numbersTextColor">@color/text</item>
     </style>
 
     <style name="AlarmTheme" parent="AppTheme">

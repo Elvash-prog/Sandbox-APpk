@@ -83,6 +83,21 @@ scroll_top
 tap_text "Vários dias" && shot 6-calendario-ft 3
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
+# 3b. Período de FT (toca no primeiro e no último dia)
+scroll_top
+if tap_text "Período"; then
+  sleep 2
+  D1=$(( ($(adb shell date +%d | tr -d '\r' | sed 's/^0//') % 20) + 4 ))
+  tap_text "$D1" && sleep 1 && tap_text "$((D1 + 6))"
+  shot 6b-periodo-ft 2
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+
+# 3c. Escolher o dia de plantão
+scroll_top
+tap_text "Dia de plantão" && shot 6c-dia-de-plantao 3
+adb shell input keyevent KEYCODE_BACK; sleep 1
+
 # 4. Ações de um dia (toque no "hoje" da faixa)
 scroll_top
 tap_text "hoje" && shot 7-acoes-do-dia 3

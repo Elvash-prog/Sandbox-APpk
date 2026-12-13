@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.provider.Settings
 import java.time.LocalDate
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.LocalTime
 
 /** Configurações salvas no aparelho. */
@@ -64,6 +66,43 @@ class Prefs(context: Context) {
     var snoozeAt: Long
         get() = sp.getLong("snoozeAt", 0)
         set(v) = sp.edit().putLong("snoozeAt", v).apply()
+
+    /** Cópia de todas as configurações em JSON (para salvar num arquivo). */
+    fun exportJson(): String {
+        val data = JSONObject()
+        for ((k, v) in sp.all) {
+            when (v) {
+                is Boolean -> data.put(k, JSONObject().put("t", "b").put("v", v))
+                is Int -> data.put(k, JSONObject().put("t", "i").put("v", v))
+                is Long -> data.put(k, JSONObject().put("t", "l").put("v", v))
+                is String -> data.put(k, JSONObject().put("t", "s").put("v", v))
+                is Set<*> -> data.put(k, JSONObject().put("t", "set").put("v", JSONArray(v.map { it.toString() })))
+            }
+        }
+        return JSONObject().put("app", "despertador-12x36").put("formato", 1).put("dados", data).toString(2)
+    }
+
+    /** Restaura uma cópia feita por [exportJson]. Lança exceção se o arquivo não for válido. */
+    fun importJson(text: String) {
+        val root = JSONObject(text)
+        require(root.optString("app") == "despertador-12x36") { "Arquivo não é um backup do Despertador 12x36" }
+        val data = root.getJSONObject("dados")
+        val e = sp.edit().clear()
+        for (k in data.keys()) {
+            val item = data.getJSONObject(k)
+            when (item.getString("t")) {
+                "b" -> e.putBoolean(k, item.getBoolean("v"))
+                "i" -> e.putInt(k, item.getInt("v"))
+                "l" -> e.putLong(k, item.getLong("v"))
+                "s" -> e.putString(k, item.getString("v"))
+                "set" -> {
+                    val arr = item.getJSONArray("v")
+                    e.putStringSet(k, (0 until arr.length()).map { arr.getString(it) }.toSet())
+                }
+            }
+        }
+        e.commit()
+    }
 
     fun schedule() = ShiftSchedule(referenceDate, shiftStart, alarmTime, skipped, extra)
 }

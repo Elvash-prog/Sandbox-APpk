@@ -3,7 +3,6 @@ package com.escala.despertador
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
-import android.app.DatePickerDialog
 import android.app.NotificationManager
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -65,6 +64,8 @@ class MainActivity : Activity() {
 
         buildRows()
         buildLegend()
+        findViewById<TextView>(R.id.version).text =
+            "Despertador 12x36 · versão " + packageManager.getPackageInfo(packageName, 0).versionName
 
         findViewById<Switch>(R.id.enabled).setOnCheckedChangeListener { _, on ->
             if (on != prefs.enabled) { prefs.enabled = on; changed() }
@@ -139,6 +140,25 @@ class MainActivity : Activity() {
             AlarmService.start(this)
             startActivity(Intent(this, AlarmActivity::class.java))
         }.findViewById<TextView>(R.id.value).setText(R.string.test_alarm_value)
+
+        val backup = findViewById<LinearLayout>(R.id.backupCard)
+        settingRow(backup, R.drawable.ic_save, R.string.backup_save) {
+            @Suppress("DEPRECATION")
+            startActivityForResult(
+                Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json")
+                    .putExtra(Intent.EXTRA_TITLE, "despertador-12x36-backup.json"),
+                REQ_EXPORT,
+            )
+        }.findViewById<TextView>(R.id.value).setText(R.string.backup_save_value)
+        divider(backup)
+        settingRow(backup, R.drawable.ic_restore, R.string.backup_restore) {
+            @Suppress("DEPRECATION")
+            startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),
+                REQ_IMPORT,
+            )
+        }.findViewById<TextView>(R.id.value).setText(R.string.backup_restore_value)
     }
 
     private fun settingRow(parent: LinearLayout, icon: Int, title: Int, end: View? = null, onClick: () -> Unit): View {
@@ -547,31 +567,30 @@ class MainActivity : Activity() {
     /** Calendário para marcar/desmarcar várias FTs separadas de uma vez. */
     private fun openFtCalendar() {
         if (!prefs.configured) { toast(getString(R.string.not_configured)); return }
-        FtCalendarDialog(this, prefs.schedule(), prefs.extra) { chosen ->
+        CalendarDialog(this, prefs.schedule(), CalendarDialog.Mode.Multi(prefs.extra) { chosen ->
             val added = chosen - prefs.extra
             prefs.extra = chosen
             prefs.skipped = prefs.skipped - added
             changed()
-        }.show()
+        }).show()
     }
 
     private fun pickFtPeriod() {
         if (!prefs.configured) { toast(getString(R.string.not_configured)); return }
-        val tomorrow = LocalDate.now().plusDays(1)
-        pickDate(R.string.ft_pick_start, tomorrow) { start ->
-            pickDate(R.string.ft_pick_end, start.plusMonths(1).minusDays(1)) { end ->
-                val days = ChronoUnit.DAYS.between(start, end)
-                if (days < 0 || days > 366) { toast(getString(R.string.ft_period_invalid)); return@pickDate }
-                val sched = prefs.schedule()
-                val newFts = (0..days).map { start.plusDays(it) }.filter { !sched.isWorkDay(it) }
-                if (newFts.isEmpty()) { toast(getString(R.string.ft_period_none)); return@pickDate }
-                prefs.extra = prefs.extra + newFts
-                // Se algum plantão do período estava sem alarme, volta a tocar: vai trabalhar todo dia.
-                prefs.skipped = prefs.skipped.filter { it.isBefore(start) || it.isAfter(end) }.toSet()
-                toast(getString(R.string.ft_added, newFts.size))
-                changed()
-            }
-        }
+        CalendarDialog(this, prefs.schedule(), CalendarDialog.Mode.Range { start, end -> addFtPeriod(start, end) }).show()
+    }
+
+    private fun addFtPeriod(start: LocalDate, end: LocalDate) {
+        val days = ChronoUnit.DAYS.between(start, end)
+        if (days < 0 || days > 366) { toast(getString(R.string.ft_period_invalid)); return }
+        val sched = prefs.schedule()
+        val newFts = (0..days).map { start.plusDays(it) }.filter { !sched.isWorkDay(it) }
+        if (newFts.isEmpty()) { toast(getString(R.string.ft_period_none)); return }
+        prefs.extra = prefs.extra + newFts
+        // Se algum plantão do período estava sem alarme, volta a tocar: vai trabalhar todo dia.
+        prefs.skipped = prefs.skipped.filter { it.isBefore(start) || it.isAfter(end) }.toSet()
+        toast(getString(R.string.ft_added, newFts.size))
+        changed()
     }
 
     private fun confirmClearFt() {
@@ -590,9 +609,7 @@ class MainActivity : Activity() {
     }
 
     private fun pickDate(titleRes: Int, initial: LocalDate, done: (LocalDate) -> Unit) {
-        DatePickerDialog(this, { _, y, m, day -> done(LocalDate.of(y, m + 1, day)) }, initial.year, initial.monthValue - 1, initial.dayOfMonth)
-            .apply { setTitle(titleRes) }
-            .show()
+        CalendarDialog(this, null, CalendarDialog.Mode.Single(titleRes, initial, done)).show()
     }
 
     private fun pickTime(current: LocalTime, done: (LocalTime) -> Unit) {
@@ -627,6 +644,22 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (requestCode == REQ_EXPORT && resultCode == RESULT_OK && uri != null) {
+            runCatching {
+                contentResolver.openOutputStream(uri, "wt")!!.use { it.write(prefs.exportJson().toByteArray()) }
+            }.onSuccess { toast(getString(R.string.backup_saved)) }
+                .onFailure { toast(getString(R.string.backup_error, it.message ?: "")) }
+            return
+        }
+        if (requestCode == REQ_IMPORT && resultCode == RESULT_OK && uri != null) {
+            runCatching {
+                val text = contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+                prefs.importJson(text)
+            }.onSuccess { toast(getString(R.string.backup_restored)); changed() }
+                .onFailure { toast(getString(R.string.backup_error, it.message ?: "")) }
+            return
+        }
         if (requestCode == REQ_TONE && resultCode == RESULT_OK) {
             @Suppress("DEPRECATION")
             val uri = data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
@@ -666,5 +699,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQ_NOTIF = 1
         private const val REQ_TONE = 2
+        private const val REQ_EXPORT = 3
+        private const val REQ_IMPORT = 4
     }
 }

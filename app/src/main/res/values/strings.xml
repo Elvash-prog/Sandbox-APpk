@@ -68,11 +68,15 @@
     <string name="ft_day">Vários dias</string>
     <string name="ft_period">Período</string>
     <string name="ft_clear">Remover todas as FTs</string>
-    <string name="ft_cal_legend">Toque nos dias de folga para marcar ou desmarcar FT. Dias com contorno já são plantão.</string>
-    <string name="ft_cal_count">%1$d FT(s) selecionada(s)</string>
     <string name="ft_cal_shift_day">Esse dia já é plantão normal.</string>
-    <string name="ft_pick_start">Primeiro dia do período</string>
-    <string name="ft_pick_end">Último dia do período</string>
+    <string name="cal_title_multi">Dias de FT</string>
+    <string name="cal_title_range">Período de FT</string>
+    <string name="cal_info_single">Toque no dia e confirme.</string>
+    <string name="cal_info_multi">Toque nos dias de folga para marcar ou desmarcar. Dias com contorno já são plantão.\n⭐ %1$d FT(s) selecionada(s)</string>
+    <string name="cal_info_range_start">Toque no primeiro dia do período.</string>
+    <string name="cal_info_range_end">Começa em %1$s. Agora toque no último dia.</string>
+    <string name="cal_info_range_done">De %1$s a %2$s: ⭐ %3$d FT(s) nos dias de folga. Os plantões normais continuam.</string>
+    <string name="ok">OK</string>
     <string name="ft_already_shift">%1$s já é dia de plantão normal.</string>
     <string name="ft_added">%1$d FT(s) marcada(s). Depois o alarme volta ao dia sim, dia não.</string>
     <string name="ft_period_none">Todos os dias desse período já são plantão normal.</string>
@@ -92,6 +96,17 @@
     <string name="vibrate_value">Junto com o som</string>
     <string name="test_alarm">Testar o alarme</string>
     <string name="test_alarm_value">Toca agora para você conferir</string>
+
+    <!-- Backup -->
+    <string name="section_backup">Backup</string>
+    <string name="backup_hint">Suas configurações continuam salvas quando você instala uma versão nova por cima. A cópia é para trocar de celular ou se precisar desinstalar.</string>
+    <string name="backup_save">Salvar cópia das configurações</string>
+    <string name="backup_save_value">Guarda um arquivo no celular (ex.: Downloads ou Drive)</string>
+    <string name="backup_restore">Restaurar uma cópia</string>
+    <string name="backup_restore_value">Escolha o arquivo salvo antes</string>
+    <string name="backup_saved">Cópia salva ✔</string>
+    <string name="backup_restored">Configurações restauradas ✔</string>
+    <string name="backup_error">Não deu certo: %1$s</string>
 
     <!-- Lista -->
     <string name="section_upcoming">Próximos alarmes</string>

@@ -289,6 +289,19 @@
             android:id="@+id/soundCard"
             style="@style/Card" />
 
+        <!-- Backup -->
+        <TextView
+            style="@style/Section"
+            android:text="@string/section_backup" />
+
+        <TextView
+            style="@style/SectionHint"
+            android:text="@string/backup_hint" />
+
+        <LinearLayout
+            android:id="@+id/backupCard"
+            style="@style/Card" />
+
         <!-- Próximos alarmes -->
         <TextView
             android:id="@+id/upcomingTitle"
@@ -298,5 +311,14 @@
         <LinearLayout
             android:id="@+id/upcoming"
             style="@style/Card" />
+
+        <TextView
+            android:id="@+id/version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:gravity="center"
+            android:textColor="@color/faint"
+            android:textSize="12sp" />
     </LinearLayout>
 </ScrollView>

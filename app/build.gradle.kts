@@ -11,8 +11,10 @@ android {
         applicationId = "com.escala.despertador"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        // Cada build do GitHub Actions ganha um número maior, para o Android tratar como atualização.
+        val build = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt()
+        versionCode = 100 + build
+        versionName = "1.1.$build"
     }
 
     signingConfigs {

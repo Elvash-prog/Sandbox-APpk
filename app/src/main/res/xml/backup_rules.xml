@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup automático do Android (Google) até o Android 11: guarda as configurações. -->
+<full-backup-content>
+    <include domain="sharedpref" path="despertador.xml" />
+</full-backup-content>
