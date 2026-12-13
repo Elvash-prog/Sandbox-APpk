@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Despertador 12x36</string>
+    <string name="tagline">Toca só nos dias de plantão. Um sim, um não.</string>
+    <string name="next_alarm">Próximo alarme</string>
+    <string name="enabled">Alarme ligado</string>
+    <string name="alarm_off">Desligado</string>
+    <string name="not_configured">Configure a escala abaixo</string>
+    <string name="next_detail">%1$s · plantão às %2$s · %3$s</string>
+
+    <string name="section_scale">Minha escala</string>
+    <string name="row_ref">Um dia de plantão: %1$s</string>
+    <string name="row_ref_unset">Um dia de plantão: toque para escolher</string>
+    <string name="today_work">Hoje é plantão</string>
+    <string name="tomorrow_work">Amanhã é plantão</string>
+    <string name="row_shift">Início do plantão: %1$s</string>
+    <string name="row_alarm">Horário do alarme: %1$s</string>
+    <string name="row_alarm_eve">Horário do alarme: %1$s (na véspera)</string>
+    <string name="pick_ref_title">Escolha qualquer dia em que você trabalha</string>
+
+    <string name="section_sound">Som</string>
+    <string name="row_ringtone">Toque: %1$s</string>
+    <string name="row_snooze">Soneca: %1$d minutos</string>
+    <string name="vibrate">Vibrar</string>
+    <string name="test_alarm">Testar o alarme agora</string>
+
+    <string name="section_upcoming">Próximos plantões</string>
+    <string name="upcoming_hint">Toque num plantão para pular o alarme (férias, troca, folga extra).</string>
+    <string name="skipped_tag">PULADO</string>
+
+    <string name="channel_name">Alarme tocando</string>
+    <string name="ringing_title">Hora do plantão!</string>
+    <string name="ringing_text">Toque para abrir</string>
+    <string name="ringing_subtitle">Plantão às %1$s</string>
+    <string name="snooze">Soneca</string>
+    <string name="snooze_minutes">Soneca (%1$d min)</string>
+    <string name="dismiss">Desligar</string>
+
+    <string name="warn_notif">O app precisa da permissão de notificações para o alarme aparecer.</string>
+    <string name="warn_exact">O Android está bloqueando alarmes no horário exato. Libere \"Alarmes e lembretes\".</string>
+    <string name="warn_fullscreen">Libere a tela cheia para o alarme aparecer por cima do bloqueio.</string>
+    <string name="fix">Resolver</string>
+
+    <string name="in_time">em %1$s</string>
+</resources>

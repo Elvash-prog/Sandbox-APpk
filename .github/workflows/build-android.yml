@@ -1,0 +1,52 @@
+name: Build APK (Despertador 12x36)
+
+# Compila o APK numa maquina Linux do GitHub e publica num link fixo (Releases).
+# Roda a cada push ou manualmente na aba "Actions" (botao "Run workflow").
+on:
+  workflow_dispatch:
+  push:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Testes da logica da escala
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Compilar o APK
+        run: |
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk Despertador12x36.apk
+
+      - name: Artifact temporario
+        uses: actions/upload-artifact@v4
+        with:
+          name: Despertador12x36-apk
+          path: Despertador12x36.apk
+          if-no-files-found: error
+
+      - name: Publicar Release (link fixo)
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: despertador-latest
+          name: Despertador 12x36 (ultima versao)
+          target_commitish: ${{ github.sha }}
+          body: |
+            APK do Despertador 12x36 (branch ${{ github.ref_name }}, commit ${{ github.sha }}).
+            Baixe o Despertador12x36.apk abaixo pelo celular e instale.
+            O Android vai pedir para permitir "instalar apps desconhecidos" do navegador.
+          files: Despertador12x36.apk
+          make_latest: "true"

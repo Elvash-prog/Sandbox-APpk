@@ -1,10 +1,7 @@
-scrcpy/
-logs/
-config.json
-
-# VTuber Layers
-VtuberLayers/.venv/
-VtuberLayers/__pycache__/
-*_camadas.psd
-*_camadas.ora
-*_camadas_png/
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
