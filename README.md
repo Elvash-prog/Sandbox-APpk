@@ -9,7 +9,19 @@ Baixe o **Despertador12x36.apk** em [Releases → Despertador 12x36 (última ver
 
 O APK é gerado sozinho pelo GitHub Actions a cada mudança no código (`.github/workflows/build-android.yml`).
 
+## Telas
+
+Prints automáticos de todas as telas (tirados num emulador a cada mudança no visual): [Releases → Prints das telas](../../releases/tag/screenshots).
+
 ## Como usar
+
+Na primeira vez, o app pergunta quando é o seu próximo plantão (**Hoje**, **Amanhã** ou **Outro dia**). Depois disso:
+
+- O **cartão laranja** mostra o próximo alarme e quanto falta. A chave dele liga/desliga tudo.
+- A faixa **Seus próximos dias** mostra os 14 dias seguintes: plantão (laranja), FT (roxo), folga (cinza) e pulado (vermelho). **Toque num dia** para pular o alarme ou marcar FT.
+
+Passo a passo:
+
 
 1. Em **Minha escala**, toque em *Hoje é plantão* ou *Amanhã é plantão* (ou escolha qualquer dia de plantão no calendário, pode ser até um que já passou).
 2. Ajuste o **início do plantão** (ex.: 07:00 para o diurno, 19:00 para o noturno) e o **horário do alarme**.
