@@ -46,7 +46,7 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
             setText(R.string.tab_month)
             textSize = 24f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(activity.getColor(R.color.text))
+            setTextColor(activity.pc(R.color.text))
             setPadding(dp(4), 0, 0, 0)
         })
 
@@ -60,7 +60,7 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
             gravity = Gravity.CENTER
             textSize = 18f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(activity.getColor(R.color.text))
+            setTextColor(activity.pc(R.color.text))
         }
         nav.addView(monthLabel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         nav.addView(navButton("›") { month = month.plusMonths(1); render() })
@@ -73,14 +73,14 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
             setText(R.string.month_hint)
             textSize = 13f
             gravity = Gravity.CENTER
-            setTextColor(activity.getColor(R.color.muted))
+            setTextColor(activity.pc(R.color.muted))
             setPadding(0, dp(14), 0, dp(14))
         })
 
         root.addView(Button(activity, null, 0, R.style.BigButton).apply {
             setText(R.string.month_share)
             setBackgroundResource(R.drawable.pill_solid)
-            setTextColor(activity.getColor(R.color.on_accent))
+            setTextColor(activity.pc(R.color.on_accent))
             textSize = 17f
             setOnClickListener { share() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)))
@@ -102,22 +102,22 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
             setPadding(dp(12), dp(14), dp(12), dp(16))
             background = GradientDrawable().apply {
                 cornerRadius = dp(22).toFloat()
-                setColor(activity.getColor(R.color.surface))
+                setColor(activity.pc(R.color.surface))
             }
         }
 
         if (forShare) {
             card.addView(TextView(activity).apply {
-                text = "${activity.getString(R.string.month_title)} · 12x36"
+                text = "${activity.getString(R.string.month_title)} · ${Scales.name(prefs.pattern)}"
                 textSize = 14f
-                setTextColor(activity.getColor(R.color.accent))
+                setTextColor(activity.pc(R.color.accent))
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setPadding(dp(8), 0, 0, 0)
             })
             card.addView(TextView(activity).apply {
                 text = month.format(monthFmt).replaceFirstChar { it.titlecase(br) }
                 textSize = 24f
-                setTextColor(activity.getColor(R.color.text))
+                setTextColor(activity.pc(R.color.text))
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setPadding(dp(8), dp(2), 0, dp(10))
             })
@@ -128,7 +128,7 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
         listOf("dom", "seg", "ter", "qua", "qui", "sex", "sáb").forEach {
             week.addView(TextView(activity).apply {
                 text = it; gravity = Gravity.CENTER; textSize = 12f
-                setTextColor(activity.getColor(R.color.muted))
+                setTextColor(activity.pc(R.color.muted))
                 setPadding(0, 0, 0, dp(8))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
@@ -159,10 +159,10 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
             R.color.skipped to R.string.legend_skipped,
         ).forEach { (c, label) ->
             legend.addView(View(activity).apply {
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(activity.getColor(c)) }
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(activity.pc(c)) }
             }, LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(6) })
             legend.addView(TextView(activity).apply {
-                setText(label); textSize = 12f; setTextColor(activity.getColor(R.color.muted))
+                setText(label); textSize = 12f; setTextColor(activity.pc(R.color.muted))
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(14) })
         }
         card.addView(legend)
@@ -177,7 +177,7 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
             )
             gravity = Gravity.CENTER
             textSize = 14f
-            setTextColor(activity.getColor(R.color.text))
+            setTextColor(activity.pc(R.color.text))
             setPadding(0, dp(6), 0, 0)
         })
 
@@ -186,7 +186,7 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
                 setText(R.string.month_footer)
                 gravity = Gravity.CENTER
                 textSize = 11f
-                setTextColor(activity.getColor(R.color.faint))
+                setTextColor(activity.pc(R.color.faint))
                 setPadding(0, dp(10), 0, 0)
             })
         }
@@ -215,8 +215,8 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 cornerRadius = dp(14).toFloat()
-                setColor(activity.getColor(bg))
-                if (date == today && !forShare) setStroke(dp(2), activity.getColor(R.color.text))
+                setColor(activity.pc(bg))
+                if (date == today && !forShare) setStroke(dp(2), activity.pc(R.color.text))
             }
         }
         inner.addView(TextView(activity).apply {
@@ -224,14 +224,14 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
             textSize = 17f
             gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(activity.getColor(if (!work && !ft) R.color.text else fg))
+            setTextColor(activity.pc(if (!work && !ft) R.color.text else fg))
         })
         if (label.isNotEmpty()) {
             inner.addView(TextView(activity).apply {
                 text = label
                 textSize = 9f
                 gravity = Gravity.CENTER
-                setTextColor(activity.getColor(fg))
+                setTextColor(activity.pc(fg))
             })
         }
         box.addView(inner, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
@@ -250,7 +250,7 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
             val pad = dp(20)
             val frame = FrameLayout(activity).apply {
                 setPadding(pad, pad, pad, pad)
-                setBackgroundColor(activity.getColor(R.color.bg))
+                setBackgroundColor(activity.pc(R.color.bg))
                 addView(buildCard(forShare = true))
             }
             frame.measure(
@@ -282,7 +282,7 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
         text = label
         textSize = 28f
         gravity = Gravity.CENTER
-        setTextColor(activity.getColor(R.color.accent))
+        setTextColor(activity.pc(R.color.accent))
         setPadding(dp(18), 0, dp(18), dp(4))
         isClickable = true
         setOnClickListener { onClick() }

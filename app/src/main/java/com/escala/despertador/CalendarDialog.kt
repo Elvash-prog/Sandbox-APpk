@@ -274,6 +274,6 @@ class CalendarDialog(
         setOnClickListener { onClick() }
     }
 
-    private fun color(res: Int) = activity.getColor(res)
+    private fun color(res: Int) = activity.pc(res)
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
 }

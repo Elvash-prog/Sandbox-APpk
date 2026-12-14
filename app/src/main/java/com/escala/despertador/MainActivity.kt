@@ -50,6 +50,9 @@ class MainActivity : Activity() {
 
     // Linhas de configuração (criadas uma vez, atualizadas em render()).
     private lateinit var rowRef: View
+    private lateinit var rowScale: View
+    private lateinit var rowTheme: View
+    private lateinit var rowImage: View
     private lateinit var rowShift: View
     private lateinit var rowAlarm: View
     private lateinit var rowTone: View
@@ -68,6 +71,7 @@ class MainActivity : Activity() {
     private val navItems = mutableListOf<LinearLayout>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Themes.apply(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         prefs = Prefs(this)
@@ -78,12 +82,13 @@ class MainActivity : Activity() {
         buildNav()
         selectTab(savedInstanceState?.getInt("tab") ?: 0)
         findViewById<TextView>(R.id.version).text =
-            "Despertador 12x36 · versão " + packageManager.getPackageInfo(packageName, 0).versionName
+            "Despertador de Escala · versão " + packageManager.getPackageInfo(packageName, 0).versionName
 
         findViewById<Switch>(R.id.enabled).setOnCheckedChangeListener { _, on ->
             if (on != prefs.enabled) { prefs.enabled = on; changed() }
         }
 
+        findViewById<View>(R.id.setupScale).setOnClickListener { pickScale() }
         findViewById<View>(R.id.setupToday).setOnClickListener { setReference(LocalDate.now()) }
         findViewById<View>(R.id.setupTomorrow).setOnClickListener { setReference(LocalDate.now().plusDays(1)) }
         findViewById<View>(R.id.setupOther).setOnClickListener { pickReferenceDate() }
@@ -150,12 +155,12 @@ class MainActivity : Activity() {
             val on = k == i
             val icon = item.getChildAt(0) as ImageView
             val text = item.getChildAt(1) as TextView
-            icon.imageTintList = ColorStateList.valueOf(getColor(if (on) R.color.on_accent else R.color.muted))
+            icon.imageTintList = ColorStateList.valueOf(pc(if (on) R.color.on_accent else R.color.muted))
             icon.background = if (on) GradientDrawable().apply {
                 cornerRadius = dp(100).toFloat()
-                setColor(getColor(R.color.accent))
+                setColor(pc(R.color.accent))
             } else null
-            text.setTextColor(getColor(if (on) R.color.text else R.color.muted))
+            text.setTextColor(pc(if (on) R.color.text else R.color.muted))
             text.typeface = Typeface.create(if (on) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
         }
         if (i == 1) monthPage.show()
@@ -190,6 +195,8 @@ class MainActivity : Activity() {
 
     private fun buildRows() {
         val scale = findViewById<LinearLayout>(R.id.scaleCard)
+        rowScale = settingRow(scale, R.drawable.ic_repeat, R.string.row_scale) { pickScale() }
+        divider(scale)
         rowRef = settingRow(scale, R.drawable.ic_event, R.string.row_ref) { pickReferenceDate() }
         divider(scale)
         rowShift = settingRow(scale, R.drawable.ic_work, R.string.row_shift) {
@@ -231,13 +238,18 @@ class MainActivity : Activity() {
             startActivity(Intent(this, AlarmActivity::class.java))
         }.findViewById<TextView>(R.id.value).setText(R.string.test_alarm_value)
 
+        val look = findViewById<LinearLayout>(R.id.lookCard)
+        rowTheme = settingRow(look, R.drawable.ic_palette, R.string.row_theme) { pickTheme() }
+        divider(look)
+        rowImage = settingRow(look, R.drawable.ic_image, R.string.row_image) { imageMenu() }
+
         val backup = findViewById<LinearLayout>(R.id.backupCard)
         settingRow(backup, R.drawable.ic_save, R.string.backup_save) {
             @Suppress("DEPRECATION")
             startActivityForResult(
                 Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/json")
-                    .putExtra(Intent.EXTRA_TITLE, "despertador-12x36-backup.json"),
+                    .putExtra(Intent.EXTRA_TITLE, "despertador-escala-backup.json"),
                 REQ_EXPORT,
             )
         }.findViewById<TextView>(R.id.value).setText(R.string.backup_save_value)
@@ -267,7 +279,7 @@ class MainActivity : Activity() {
 
     private fun divider(parent: LinearLayout) {
         parent.addView(View(this).apply {
-            setBackgroundColor(getColor(R.color.divider))
+            setBackgroundColor(pc(R.color.divider))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
                 marginStart = dp(70)
             }
@@ -283,13 +295,13 @@ class MainActivity : Activity() {
             R.color.skipped to R.string.legend_skipped,
         ).forEach { (color, label) ->
             box.addView(View(this).apply {
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(color)) }
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(pc(color)) }
                 layoutParams = LinearLayout.LayoutParams(dp(10), dp(10)).apply {
                     gravity = Gravity.CENTER_VERTICAL; marginEnd = dp(6)
                 }
             })
             box.addView(TextView(this).apply {
-                setText(label); textSize = 12f; setTextColor(getColor(R.color.muted))
+                setText(label); textSize = 12f; setTextColor(pc(R.color.muted))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     .apply { marginEnd = dp(16) }
             })
@@ -314,6 +326,13 @@ class MainActivity : Activity() {
         )
 
         findViewById<View>(R.id.setupCard).visibility = if (configured) View.GONE else View.VISIBLE
+        val weekly = prefs.pattern is ShiftSchedule.Pattern.Weekly
+        findViewById<Button>(R.id.setupScale).text =
+            getString(R.string.setup_scale, "${Scales.name(prefs.pattern)} · ${Scales.detail(prefs.pattern)}")
+        listOf(R.id.setupDayLabel, R.id.setupTomorrow, R.id.setupOther).forEach {
+            findViewById<View>(it).visibility = if (weekly) View.GONE else View.VISIBLE
+        }
+        findViewById<Button>(R.id.setupToday).setText(if (weekly) R.string.setup_weekly_go else R.string.today)
         listOf(R.id.hero, R.id.daysBlock, R.id.ftTitle, R.id.ftCard, R.id.upcomingTitle, R.id.upcoming).forEach {
             findViewById<View>(it).visibility = if (configured) View.VISIBLE else View.GONE
         }
@@ -332,19 +351,19 @@ class MainActivity : Activity() {
     private fun renderHero(next: ShiftSchedule.Shift?) {
         val on = prefs.enabled && next != null
         findViewById<View>(R.id.hero).setBackgroundResource(if (on) R.drawable.hero_on else R.drawable.hero_off)
-        val main = getColor(if (on) R.color.on_accent else R.color.text)
-        val soft = getColor(if (on) R.color.on_accent_muted else R.color.muted)
+        val main = pc(if (on) R.color.on_accent else R.color.text)
+        val soft = pc(if (on) R.color.on_accent_muted else R.color.muted)
 
         findViewById<Switch>(R.id.enabled).apply {
             isChecked = prefs.enabled
-            val thumbOn = getColor(if (on) R.color.on_accent else R.color.accent)
+            val thumbOn = pc(if (on) R.color.on_accent else R.color.accent)
             thumbTintList = ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(thumbOn, getColor(R.color.muted)),
+                intArrayOf(thumbOn, pc(R.color.muted)),
             )
             trackTintList = ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(if (on) 0x55000000 else getColor(R.color.accent_soft), getColor(R.color.faint)),
+                intArrayOf(if (on) 0x55000000 else pc(R.color.accent_soft), pc(R.color.faint)),
             )
         }
         val label = findViewById<TextView>(R.id.heroLabel)
@@ -376,9 +395,37 @@ class MainActivity : Activity() {
             LocalDate.now().plusDays(1) -> getString(R.string.tomorrow)
             else -> cap(nextShift.format(longDayFmt))
         }
+        val pattern = prefs.pattern
+        setValue(rowScale, "${Scales.name(pattern)}  ·  ${Scales.detail(pattern)}")
+        val block = pattern is ShiftSchedule.Pattern.Cycle && pattern.on > 1
+        rowRef.visibility = if (pattern is ShiftSchedule.Pattern.Weekly) View.GONE else View.VISIBLE
+        rowRef.findViewById<TextView>(R.id.title).setText(if (block) R.string.row_ref_first else R.string.row_ref)
+        val nextStartText = if (block) {
+            val c = pattern as ShiftSchedule.Pattern.Cycle
+            val off = Math.floorMod(ChronoUnit.DAYS.between(prefs.referenceDate, LocalDate.now()), c.length.toLong())
+            val start = if (off == 0L) LocalDate.now() else LocalDate.now().plusDays(c.length - off)
+            when (start) {
+                LocalDate.now() -> getString(R.string.today)
+                LocalDate.now().plusDays(1) -> getString(R.string.tomorrow)
+                else -> cap(start.format(longDayFmt))
+            }
+        } else nextShiftText
         setValue(
             rowRef,
-            if (prefs.configured) getString(R.string.row_ref_value, nextShiftText) else getString(R.string.row_ref_unset),
+            when {
+                !prefs.configured -> getString(R.string.row_ref_unset)
+                block -> getString(R.string.row_ref_first_value, nextStartText)
+                else -> getString(R.string.row_ref_value, nextShiftText)
+            },
+        )
+        setValue(rowTheme, Themes.current(this).name)
+        setValue(
+            rowImage,
+            when {
+                !AlarmImage.exists(this) -> getString(R.string.image_none)
+                prefs.imageMode == "frame" -> getString(R.string.image_frame)
+                else -> getString(R.string.image_full)
+            },
         )
         setValue(rowShift, "${prefs.shiftStart.format(hhmm)}  ·  ${getString(if (isNight()) R.string.night_shift else R.string.day_shift)}")
 
@@ -449,17 +496,17 @@ class MainActivity : Activity() {
                 setPadding(0, dp(10), 0, dp(10))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(18).toFloat()
-                    setColor(getColor(bg))
-                    if (i == 0) setStroke(dp(2), getColor(R.color.text))
+                    setColor(pc(bg))
+                    if (i == 0) setStroke(dp(2), pc(R.color.text))
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(58), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) }
                 isClickable = true
                 setOnClickListener { dayActions(d) }
             }
-            val numberColor = getColor(if (state == DayState.OFF) R.color.text else fg)
-            cell.addView(label(if (i == 0) "hoje" else d.format(weekdayFmt).trimEnd('.'), 11f, getColor(fg)))
+            val numberColor = pc(if (state == DayState.OFF) R.color.text else fg)
+            cell.addView(label(if (i == 0) "hoje" else d.format(weekdayFmt).trimEnd('.'), 11f, pc(fg)))
             cell.addView(label(d.dayOfMonth.toString(), 22f, numberColor, bold = true))
-            cell.addView(label(getString(label), 10f, getColor(fg)))
+            cell.addView(label(getString(label), 10f, pc(fg)))
             strip.addView(cell)
         }
     }
@@ -477,10 +524,10 @@ class MainActivity : Activity() {
         box.removeAllViews()
         sched.upcoming(LocalDateTime.now(), 6).forEachIndexed { i, s ->
             if (i > 0) box.addView(View(this).apply {
-                setBackgroundColor(getColor(R.color.divider))
+                setBackgroundColor(pc(R.color.divider))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { marginStart = dp(76) }
             })
-            val accent = getColor(
+            val accent = pc(
                 when {
                     s.skipped -> R.color.skipped
                     s.extra -> R.color.ft
@@ -500,12 +547,12 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 background = GradientDrawable().apply {
                     cornerRadius = dp(14).toFloat()
-                    setColor(getColor(R.color.surface2))
+                    setColor(pc(R.color.surface2))
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(46), dp(50))
             }
             dateBox.addView(label(s.date.dayOfMonth.toString(), 18f, accent, bold = true))
-            dateBox.addView(label(s.date.format(weekdayFmt).trimEnd('.'), 11f, getColor(R.color.muted)))
+            dateBox.addView(label(s.date.format(weekdayFmt).trimEnd('.'), 11f, pc(R.color.muted)))
             row.addView(dateBox)
 
             val texts = LinearLayout(this).apply {
@@ -515,7 +562,7 @@ class MainActivity : Activity() {
             texts.addView(TextView(this).apply {
                 text = getString(if (s.extra) R.string.up_ft else R.string.up_shift, s.start.format(hhmm))
                 textSize = 15f
-                setTextColor(getColor(R.color.text))
+                setTextColor(pc(R.color.text))
             })
             texts.addView(TextView(this).apply {
                 text = if (s.skipped) getString(R.string.up_skipped)
@@ -525,7 +572,7 @@ class MainActivity : Activity() {
                     else "às ${s.alarm.format(hhmm)}",
                 )
                 textSize = 13f
-                setTextColor(getColor(if (s.skipped) R.color.skipped else R.color.muted))
+                setTextColor(pc(if (s.skipped) R.color.skipped else R.color.muted))
             })
             row.addView(texts)
 
@@ -587,7 +634,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             background = GradientDrawable().apply {
                 cornerRadius = dp(18).toFloat()
-                setColor(getColor(R.color.skipped_soft))
+                setColor(pc(R.color.skipped_soft))
             }
             setPadding(dp(14), dp(8), dp(4), dp(8))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -595,19 +642,19 @@ class MainActivity : Activity() {
         }
         card.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_warning)
-            imageTintList = ColorStateList.valueOf(getColor(R.color.skipped))
+            imageTintList = ColorStateList.valueOf(pc(R.color.skipped))
             layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
         })
         card.addView(TextView(this).apply {
             setText(textRes)
-            setTextColor(getColor(R.color.text))
+            setTextColor(pc(R.color.text))
             textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) }
         })
         card.addView(Button(this, null, 0, android.R.style.Widget_Material_Button_Borderless).apply {
             setText(R.string.fix)
             isAllCaps = false
-            setTextColor(getColor(R.color.skipped))
+            setTextColor(pc(R.color.skipped))
             setOnClickListener { fix() }
         })
         box.addView(card)
@@ -684,8 +731,178 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- seletores
 
     private fun pickReferenceDate() {
+        val p = prefs.pattern
+        val block = p is ShiftSchedule.Pattern.Cycle && p.on > 1
         val d = if (prefs.configured) prefs.referenceDate else LocalDate.now()
-        pickDate(R.string.pick_ref_title, d) { setReference(it) }
+        pickDate(if (block) R.string.pick_first_title else R.string.pick_ref_title, d) { setReference(it) }
+    }
+
+    // ---------------------------------------------------------------- escala
+
+    private fun pickScale() {
+        val current = prefs.pattern
+        val labels = Scales.presets.map { "${it.title}  ·  ${it.detail}" } +
+            getString(R.string.scale_custom) + getString(R.string.scale_week)
+        val checked = Scales.presets.indexOfFirst { it.pattern == current }.let {
+            when {
+                it >= 0 -> it
+                current is ShiftSchedule.Pattern.Cycle -> labels.size - 2
+                else -> labels.size - 1
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.row_scale)
+            .setSingleChoiceItems(labels.toTypedArray(), checked) { d, i ->
+                d.dismiss()
+                when {
+                    i < Scales.presets.size -> applyScale(Scales.presets[i].pattern)
+                    i == Scales.presets.size -> pickCustomCycle()
+                    else -> pickWeekDays()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun applyScale(p: ShiftSchedule.Pattern) {
+        val before = prefs.pattern
+        when (p) {
+            is ShiftSchedule.Pattern.Cycle -> { prefs.scaleType = "cycle"; prefs.onDays = p.on; prefs.offDays = p.off }
+            is ShiftSchedule.Pattern.Weekly -> { prefs.scaleType = "weekly"; prefs.weekDays = p.days }
+        }
+        changed()
+        // Num ciclo diferente, o dia de referência precisa ser conferido.
+        if (p is ShiftSchedule.Pattern.Cycle && prefs.configured && p != before) pickReferenceDate()
+    }
+
+    private fun pickCustomCycle() {
+        val cur = prefs.pattern as? ShiftSchedule.Pattern.Cycle ?: ShiftSchedule.Pattern.Cycle(1, 1)
+        var on = cur.on
+        var off = cur.off.coerceAtLeast(1)
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(12), dp(24), 0) }
+        val preview = TextView(this).apply { textSize = 15f; setTextColor(pc(R.color.accent)); setPadding(0, dp(14), 0, 0) }
+        fun update() { preview.text = "${on}x${off}  ·  ${Scales.detail(ShiftSchedule.Pattern.Cycle(on, off))}" }
+        fun stepper(title: Int, get: () -> Int, set: (Int) -> Unit) {
+            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(6), 0, dp(6)) }
+            row.addView(TextView(this).apply {
+                setText(title); textSize = 15f; setTextColor(pc(R.color.text))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            val value = TextView(this).apply {
+                textSize = 20f; setTextColor(pc(R.color.text)); gravity = Gravity.CENTER
+                typeface = Typeface.DEFAULT_BOLD; minWidth = dp(44); text = get().toString()
+            }
+            fun btn(label: String, delta: Int) = TextView(this).apply {
+                text = label; textSize = 22f; gravity = Gravity.CENTER; setTextColor(pc(R.color.accent))
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(pc(R.color.surface2)) }
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+                setOnClickListener { set((get() + delta).coerceIn(1, 30)); value.text = get().toString(); update() }
+            }
+            row.addView(btn("−", -1)); row.addView(value); row.addView(btn("+", 1))
+            box.addView(row)
+        }
+        stepper(R.string.scale_on, { on }, { on = it })
+        stepper(R.string.scale_off, { off }, { off = it })
+        box.addView(preview)
+        update()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.scale_custom)
+            .setView(box)
+            .setPositiveButton(R.string.save) { _, _ -> applyScale(ShiftSchedule.Pattern.Cycle(on, off)) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun pickWeekDays() {
+        val all = java.time.DayOfWeek.values()
+        val names = arrayOf("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
+        val cur = (prefs.pattern as? ShiftSchedule.Pattern.Weekly)?.days ?: prefs.weekDays
+        val checked = BooleanArray(7) { all[it] in cur }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.scale_week)
+            .setMultiChoiceItems(names, checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton(R.string.save) { _, _ ->
+                val days = all.filterIndexed { i, _ -> checked[i] }.toSet()
+                if (days.isEmpty()) toast(getString(R.string.scale_need_day))
+                else applyScale(ShiftSchedule.Pattern.Weekly(days))
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    // ---------------------------------------------------------------- aparência
+
+    private fun pickTheme() {
+        lateinit var dialog: AlertDialog
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(8), dp(12), dp(8)) }
+        val current = Themes.current(this).key
+        for (t in Themes.all) {
+            val row = LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(14).toFloat()
+                    setColor(if (t.key == current) pc(R.color.accent_soft) else 0)
+                }
+            }
+            val swatch = android.widget.FrameLayout(this).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL; setColor(t.preview[0]); setStroke(dp(1), pc(R.color.divider))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(14) }
+                addView(View(this@MainActivity).apply {
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(t.preview[1]) }
+                    layoutParams = android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER)
+                })
+            }
+            row.addView(swatch)
+            row.addView(TextView(this).apply {
+                text = t.name; textSize = 16f; setTextColor(pc(R.color.text))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            if (t.key == current) row.addView(TextView(this).apply { text = "✔"; textSize = 16f; setTextColor(pc(R.color.accent)) })
+            row.setOnClickListener {
+                dialog.dismiss()
+                if (t.key != current) { prefs.theme = t.key; recreate() }
+            }
+            box.addView(row)
+        }
+        dialog = AlertDialog.Builder(this).setTitle(R.string.row_theme).setView(box)
+            .setNegativeButton(R.string.cancel, null).create()
+        dialog.show()
+    }
+
+    private fun imageMenu() {
+        if (!AlarmImage.exists(this)) { chooseImage(); return }
+        val full = prefs.imageMode != "frame"
+        val items = arrayOf(
+            getString(R.string.image_change),
+            (if (full) "✔ " else "") + getString(R.string.image_show_full),
+            (if (!full) "✔ " else "") + getString(R.string.image_show_frame),
+            getString(R.string.image_preview),
+            getString(R.string.image_remove),
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.row_image)
+            .setItems(items) { _, i ->
+                when (i) {
+                    0 -> chooseImage()
+                    1 -> { prefs.imageMode = "full"; changed() }
+                    2 -> { prefs.imageMode = "frame"; changed() }
+                    3 -> startActivity(Intent(this, AlarmActivity::class.java).putExtra(AlarmActivity.EXTRA_PREVIEW, true))
+                    4 -> { AlarmImage.remove(this); changed() }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun chooseImage() {
+        @Suppress("DEPRECATION")
+        startActivityForResult(
+            Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),
+            REQ_IMAGE,
+        )
     }
 
     private fun pickDate(titleRes: Int, initial: LocalDate, done: (LocalDate) -> Unit) {
@@ -772,6 +989,17 @@ class MainActivity : Activity() {
                 .onFailure { toast(getString(R.string.backup_error, it.message ?: "")) }
             return
         }
+        if (requestCode == REQ_IMAGE && resultCode == RESULT_OK && uri != null) {
+            Thread {
+                val r = runCatching { AlarmImage.save(this, uri) }
+                runOnUiThread {
+                    r.onSuccess { toast(getString(R.string.image_saved)) }
+                        .onFailure { toast(getString(R.string.image_error, it.message ?: "")) }
+                    changed()
+                }
+            }.start()
+            return
+        }
         if (requestCode == REQ_TONE && resultCode == RESULT_OK) {
             @Suppress("DEPRECATION")
             val uri = data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
@@ -813,5 +1041,6 @@ class MainActivity : Activity() {
         private const val REQ_TONE = 2
         private const val REQ_EXPORT = 3
         private const val REQ_IMPORT = 4
+        private const val REQ_IMAGE = 5
     }
 }

@@ -118,5 +118,60 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 # 5. Tela do alarme (botão Testar, na aba Ajustes)
 tap_text "Ajustes"; sleep 1
 tap_text "Testar o alarme" && shot 8-alarme 4
+tap_text "Desligar"; sleep 2
 adb shell am stopservice -n $PKG/.AlarmService >/dev/null 2>&1 || true
+
+# 6. Escalas, temas e imagem no alarme
+adb shell am start -n $PKG/.MainActivity; sleep 2
+tap_text "Ajustes"; sleep 1
+scroll_top
+tap_text "Tipo de escala" && shot 9-escalas 2
+tap_text "~4x4" && sleep 2 && shot 9b-primeiro-dia 2
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap_text "Mês" && shot 9c-mes-4x4 3
+tap_text "Ajustes"; sleep 1
+
+tap_text "Tema" && shot 10-temas 2
+tap_text "Claro"; sleep 3
+scroll_top
+shot 11-tema-claro 2
+tap_text "Início" && shot 11b-inicio-claro 3
+
+# Imagem de exemplo (gerada aqui) copiada para dentro do app
+python3 - /tmp/alarme.png <<'PY'
+import struct, zlib, sys, math
+W, H = 600, 900
+rows = []
+for y in range(H):
+    r = bytearray([0])
+    for x in range(W):
+        t = y / H
+        d = math.hypot(x - 300, y - 330)
+        sun = d < 150
+        if sun:
+            r += bytes((255, 200 - int(d / 3), 90))
+        else:
+            r += bytes((int(40 + 200 * t), int(60 + 60 * t), int(140 - 80 * t)))
+    rows.append(bytes(r))
+raw = b"".join(rows)
+def chunk(t, d):
+    c = struct.pack(">I", len(d)) + t + d
+    return c + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 2, 0, 0, 0)) \
+    + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b"")
+open(sys.argv[1], "wb").write(png)
+PY
+adb push /tmp/alarme.png /data/local/tmp/alarme.png
+adb shell chmod 644 /data/local/tmp/alarme.png
+adb shell "run-as $PKG sh -c 'mkdir -p files && cp /data/local/tmp/alarme.png files/alarm_image'"
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.MainActivity; sleep 3
+tap_text "Ajustes"; sleep 1
+tap_text "Tema" && tap_text "Oceano"; sleep 3
+tap_text "Imagem no alarme" && shot 12-menu-imagem 2
+tap_text "Ver como fica" && shot 12b-alarme-imagem 4
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap_text "Imagem no alarme" && tap_text "~num quadro"; sleep 1
+tap_text "Imagem no alarme" && tap_text "Ver como fica" && shot 12c-alarme-quadro 4
+adb shell input keyevent KEYCODE_BACK; sleep 1
 ls -la "$OUT"

@@ -6,11 +6,12 @@ import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 /**
- * Regras da escala 12x36: trabalha 12h, folga 36h, ou seja, um plantão a cada 2 dias,
- * sempre no mesmo horário. [cycleDays] fica parametrizado para outras escalas
- * (ex.: 24x48 = 3 dias), mas o app usa 2.
+ * Regras da escala, sempre no mesmo horário de início.
+ * [pattern] diz quais dias são de trabalho: um ciclo (ex.: 12x36 = 1 dia sim, 1 não;
+ * 24x48 = 1 sim, 2 não; 4x4 = 4 sim, 4 não) ou dias fixos da semana (ex.: segunda a sexta).
  *
- * @param referenceDate qualquer dia em que a pessoa tem (ou teve) plantão.
+ * @param referenceDate num ciclo, o primeiro dia de uma sequência de trabalho
+ *                      (em 12x36, qualquer dia de plantão). Não é usado em dias da semana.
  * @param shiftStart horário em que o plantão começa (ex.: 07:00 ou 19:00).
  * @param alarmTime horário do alarme. Se for depois do início do plantão
  *                  (ex.: alarme 23:00 para plantão 07:00), toca na véspera.
@@ -25,8 +26,19 @@ data class ShiftSchedule(
     val alarmTime: LocalTime,
     val skipped: Set<LocalDate> = emptySet(),
     val extra: Set<LocalDate> = emptySet(),
-    val cycleDays: Int = 2,
+    val pattern: Pattern = Pattern.Cycle(1, 1),
 ) {
+    sealed class Pattern {
+        /** [on] dias trabalhando seguidos, depois [off] dias de folga, e repete. */
+        data class Cycle(val on: Int, val off: Int) : Pattern() {
+            init { require(on >= 1 && off >= 0) }
+            val length get() = on + off
+        }
+
+        /** Trabalha sempre nos mesmos dias da semana. */
+        data class Weekly(val days: Set<java.time.DayOfWeek>) : Pattern()
+    }
+
     data class Shift(
         val date: LocalDate,
         val start: LocalDateTime,
@@ -37,17 +49,18 @@ data class ShiftSchedule(
     )
 
     /** Dia de plantão pela escala normal (sem contar FTs). */
-    fun isWorkDay(date: LocalDate): Boolean =
-        Math.floorMod(ChronoUnit.DAYS.between(referenceDate, date), cycleDays.toLong()) == 0L
+    fun isWorkDay(date: LocalDate): Boolean = when (pattern) {
+        is Pattern.Cycle ->
+            Math.floorMod(ChronoUnit.DAYS.between(referenceDate, date), pattern.length.toLong()) < pattern.on
+        is Pattern.Weekly -> date.dayOfWeek in pattern.days
+    }
 
     /** Tem plantão nesse dia (escala normal ou FT)? */
     fun hasShift(date: LocalDate): Boolean = isWorkDay(date) || date in extra
 
     /** Primeiro dia de plantão da escala normal em [date] ou depois. */
-    fun firstWorkDayOnOrAfter(date: LocalDate): LocalDate {
-        val offset = Math.floorMod(ChronoUnit.DAYS.between(referenceDate, date), cycleDays.toLong())
-        return if (offset == 0L) date else date.plusDays(cycleDays - offset)
-    }
+    fun firstWorkDayOnOrAfter(date: LocalDate): LocalDate =
+        generateSequence(date) { it.plusDays(1) }.take(400).firstOrNull(::isWorkDay) ?: date
 
     fun alarmFor(shiftDate: LocalDate): LocalDateTime {
         val alarmDay = if (alarmTime.isAfter(shiftStart)) shiftDate.minusDays(1) else shiftDate

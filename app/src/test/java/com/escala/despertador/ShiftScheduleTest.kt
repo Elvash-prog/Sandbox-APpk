@@ -132,6 +132,45 @@ class ShiftScheduleTest {
         assertEquals(1, list.count { it.extra })
     }
 
+    @Test
+    fun escala24x48() {
+        val s = day.copy(pattern = ShiftSchedule.Pattern.Cycle(1, 2))
+        assertTrue(s.isWorkDay(ref))
+        assertFalse(s.isWorkDay(ref.plusDays(1)))
+        assertFalse(s.isWorkDay(ref.plusDays(2)))
+        assertTrue(s.isWorkDay(ref.plusDays(3)))
+        assertTrue(s.isWorkDay(ref.minusDays(3)))
+        assertEquals(ref.plusDays(3), s.firstWorkDayOnOrAfter(ref.plusDays(1)))
+    }
+
+    @Test
+    fun escala4x4() {
+        val s = day.copy(pattern = ShiftSchedule.Pattern.Cycle(4, 4))
+        val work = (0 until 16).map { s.isWorkDay(ref.plusDays(it.toLong())) }
+        assertEquals(listOf(true, true, true, true, false, false, false, false).let { it + it }, work)
+        assertFalse(s.isWorkDay(ref.minusDays(1)))
+        assertTrue(s.isWorkDay(ref.minusDays(5)))
+        // 4 dias seguidos: 4 alarmes em dias seguidos
+        val next = s.upcoming(ref.atTime(0, 0), 5).map { it.date }
+        assertEquals(listOf(ref, ref.plusDays(1), ref.plusDays(2), ref.plusDays(3), ref.plusDays(8)), next)
+    }
+
+    @Test
+    fun segundaASexta() {
+        val wk = java.time.DayOfWeek.values().take(5).toSet()
+        val s = day.copy(referenceDate = LocalDate.of(2000, 1, 1), pattern = ShiftSchedule.Pattern.Weekly(wk))
+        val sexta = LocalDate.of(2026, 12, 18)
+        assertTrue(s.isWorkDay(sexta))
+        assertFalse(s.isWorkDay(sexta.plusDays(1)))
+        assertFalse(s.isWorkDay(sexta.plusDays(2)))
+        // Sexta depois do alarme: o próximo é segunda
+        assertEquals(sexta.plusDays(3), s.nextAlarm(sexta.atTime(6, 0))!!.date)
+        // FT no sábado
+        val ft = s.copy(extra = setOf(sexta.plusDays(1)))
+        assertEquals(sexta.plusDays(1), ft.nextAlarm(sexta.atTime(6, 0))!!.date)
+        assertEquals(23, s.shiftsInMonth(java.time.YearMonth.of(2026, 12)).size)
+    }
+
     private fun daysBetween(a: LocalDate, b: LocalDate) =
         java.time.temporal.ChronoUnit.DAYS.between(a, b).toInt()
 }

@@ -31,7 +31,7 @@
                 android:layout_marginStart="4dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="@string/app_name"
-                android:textColor="@color/text"
+                android:textColor="?attr/c_text"
                 android:textSize="24sp" />
 
             <TextView
@@ -40,7 +40,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_marginBottom="18dp"
-                android:textColor="@color/muted"
+                android:textColor="?attr/c_muted"
                 android:textSize="14sp" />
 
             <!-- Primeira configuração -->
@@ -62,7 +62,7 @@
                     android:layout_marginTop="8dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/setup_title"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/c_text"
                     android:textSize="20sp" />
 
                 <TextView
@@ -70,13 +70,30 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:text="@string/setup_text"
-                    android:textColor="@color/muted"
+                    android:textColor="?attr/c_muted"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/setupScale"
+                    style="@style/Pill"
+                    android:layout_width="match_parent"
+                    android:layout_weight="0"
+                    android:layout_marginTop="16dp" />
+
+                <TextView
+                    android:id="@+id/setupDayLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/setup_day"
+                    android:textColor="?attr/c_text"
                     android:textSize="14sp" />
 
                 <LinearLayout
+                    android:id="@+id/setupDays"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="10dp"
                     android:orientation="horizontal">
 
                     <Button
@@ -241,7 +258,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="2dp"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/c_text"
                     android:textSize="14sp" />
 
                 <LinearLayout
@@ -256,7 +273,7 @@
                         android:layout_marginEnd="8dp"
                         android:background="@drawable/pill_ft"
                         android:text="@string/ft_tomorrow"
-                        android:textColor="@color/ft" />
+                        android:textColor="?attr/c_ft" />
 
                     <Button
                         android:id="@+id/ftDay"
@@ -264,14 +281,14 @@
                         android:layout_marginEnd="8dp"
                         android:background="@drawable/pill_ft"
                         android:text="@string/ft_day"
-                        android:textColor="@color/ft" />
+                        android:textColor="?attr/c_ft" />
 
                     <Button
                         android:id="@+id/ftPeriod"
                         style="@style/Pill"
                         android:background="@drawable/pill_ft"
                         android:text="@string/ft_period"
-                        android:textColor="@color/ft" />
+                        android:textColor="?attr/c_ft" />
                 </LinearLayout>
 
                 <Button
@@ -285,7 +302,7 @@
                     android:minHeight="36dp"
                     android:text="@string/ft_clear"
                     android:textAllCaps="false"
-                    android:textColor="@color/skipped"
+                    android:textColor="?attr/c_skipped"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -343,7 +360,7 @@
                 android:layout_marginBottom="4dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="@string/tab_settings"
-                android:textColor="@color/text"
+                android:textColor="?attr/c_text"
                 android:textSize="24sp" />
 
             <!-- Escala -->
@@ -362,6 +379,15 @@
 
             <LinearLayout
                 android:id="@+id/soundCard"
+                style="@style/Card" />
+
+            <!-- Aparência -->
+            <TextView
+                style="@style/Section"
+                android:text="@string/section_look" />
+
+            <LinearLayout
+                android:id="@+id/lookCard"
                 style="@style/Card" />
 
             <!-- Backup -->
@@ -383,7 +409,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:gravity="center"
-                android:textColor="@color/faint"
+                android:textColor="?attr/c_faint"
                 android:textSize="12sp" />
             </LinearLayout>
         </ScrollView>
@@ -393,12 +419,12 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/divider" />
+        android:background="?attr/c_divider" />
 
     <LinearLayout
         android:id="@+id/navBar"
         android:layout_width="match_parent"
         android:layout_height="72dp"
-        android:background="@color/surface"
+        android:background="?attr/c_surface"
         android:orientation="horizontal" />
 </LinearLayout>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Despertador 12x36</string>
+    <string name="app_name">Despertador de Escala</string>
 
     <!-- Cabeçalho -->
     <string name="greeting_work">Hoje é dia de plantão 💪</string>
@@ -10,7 +10,10 @@
 
     <!-- Primeira configuração -->
     <string name="setup_title">Vamos configurar</string>
-    <string name="setup_text">Quando é o seu próximo plantão? A partir dele o app calcula todos os outros, dia sim, dia não. Os horários você ajusta depois na aba Ajustes.</string>
+    <string name="setup_text">Escolha a sua escala e diga quando é o próximo dia de trabalho. A partir dele o app calcula todos os outros. Os horários você ajusta depois na aba Ajustes.</string>
+    <string name="setup_day">Quando é o próximo dia de trabalho?</string>
+    <string name="setup_scale">Escala: %1$s  ›</string>
+    <string name="setup_weekly_go">Pronto, começar</string>
     <string name="today">Hoje</string>
     <string name="tomorrow">Amanhã</string>
     <string name="other_day">Outro dia</string>
@@ -50,6 +53,30 @@
     <!-- Escala -->
     <string name="section_scale">Escala</string>
     <string name="row_ref">Dia de plantão</string>
+    <string name="row_ref_first">Primeiro dia da sequência</string>
+    <string name="row_ref_first_value">Próxima sequência começa: %1$s</string>
+    <string name="row_scale">Tipo de escala</string>
+    <string name="scale_custom">Personalizada…</string>
+    <string name="scale_custom_detail">Você escolhe quantos dias trabalha e quantos folga</string>
+    <string name="scale_week">Dias da semana…</string>
+    <string name="scale_week_detail">Você escolhe os dias (ex.: seg, qua e sex)</string>
+    <string name="scale_on">Dias trabalhando seguidos</string>
+    <string name="scale_off">Dias de folga depois</string>
+    <string name="scale_need_day">Pelo menos um dia</string>
+    <string name="pick_first_title">Primeiro dia de uma sequência de trabalho</string>
+    <string name="section_look">Aparência</string>
+    <string name="row_theme">Tema</string>
+    <string name="row_image">Imagem no alarme</string>
+    <string name="image_none">Nenhuma · toque para escolher uma foto ou GIF</string>
+    <string name="image_full">Foto/GIF na tela inteira</string>
+    <string name="image_frame">Foto/GIF num quadro</string>
+    <string name="image_change">Trocar foto ou GIF</string>
+    <string name="image_show_full">Mostrar na tela inteira</string>
+    <string name="image_show_frame">Mostrar num quadro (no lugar do sino)</string>
+    <string name="image_preview">Ver como fica</string>
+    <string name="image_remove">Remover</string>
+    <string name="image_saved">Imagem salva ✔ Use \"Ver como fica\" para conferir</string>
+    <string name="image_error">Não deu para usar essa imagem: %1$s</string>
     <string name="row_ref_value">Próximo plantão: %1$s</string>
     <string name="row_ref_unset">Toque para escolher</string>
     <string name="row_shift">Início do plantão</string>
@@ -141,7 +168,7 @@
     <string name="month_share">Compartilhar como imagem</string>
     <string name="month_share_chooser">Compartilhar escala</string>
     <string name="month_hint">Toque num dia para pular o alarme ou marcar FT.</string>
-    <string name="month_footer">Feito com Despertador 12x36</string>
+    <string name="month_footer">Feito com Despertador de Escala</string>
 
     <!-- Backup -->
     <string name="section_backup">Backup</string>

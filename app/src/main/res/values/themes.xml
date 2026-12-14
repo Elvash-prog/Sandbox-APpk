@@ -1,31 +1,202 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Paletas: aplicadas por cima do tema (Themes.kt). -->
+    <style name="Palette.Ambar" parent="">
+        <item name="c_bg">#0D1117</item>
+        <item name="c_surface">#161B23</item>
+        <item name="c_surface2">#1F2631</item>
+        <item name="c_divider">#262E3A</item>
+        <item name="c_text">#EEF1F5</item>
+        <item name="c_muted">#8A94A3</item>
+        <item name="c_faint">#4A5363</item>
+        <item name="c_accent">#FFB547</item>
+        <item name="c_accent2">#FF8A3D</item>
+        <item name="c_accent_soft">#33FFB547</item>
+        <item name="c_on_accent">#1C1206</item>
+        <item name="c_on_accent_muted">#6B4A1A</item>
+        <item name="c_ft">#A78BFA</item>
+        <item name="c_ft_soft">#33A78BFA</item>
+        <item name="c_on_ft">#150D2E</item>
+        <item name="c_skipped">#FF6B6B</item>
+        <item name="c_skipped_soft">#33FF6B6B</item>
+        <item name="c_card">#161B23</item>
+        <item name="c_alarm_top">#2A1A08</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Palette.Oceano" parent="">
+        <item name="c_bg">#0B1220</item>
+        <item name="c_surface">#131C2B</item>
+        <item name="c_surface2">#1B2638</item>
+        <item name="c_divider">#243147</item>
+        <item name="c_text">#EEF1F5</item>
+        <item name="c_muted">#8A94A3</item>
+        <item name="c_faint">#4A5363</item>
+        <item name="c_accent">#5EC8FF</item>
+        <item name="c_accent2">#3B82F6</item>
+        <item name="c_accent_soft">#335EC8FF</item>
+        <item name="c_on_accent">#04121F</item>
+        <item name="c_on_accent_muted">#1C4A6B</item>
+        <item name="c_ft">#A78BFA</item>
+        <item name="c_ft_soft">#33A78BFA</item>
+        <item name="c_on_ft">#150D2E</item>
+        <item name="c_skipped">#FF6B6B</item>
+        <item name="c_skipped_soft">#33FF6B6B</item>
+        <item name="c_card">#131C2B</item>
+        <item name="c_alarm_top">#0A2236</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Palette.Esmeralda" parent="">
+        <item name="c_bg">#0B1311</item>
+        <item name="c_surface">#131D1A</item>
+        <item name="c_surface2">#1B2823</item>
+        <item name="c_divider">#25342E</item>
+        <item name="c_text">#EEF1F5</item>
+        <item name="c_muted">#8A94A3</item>
+        <item name="c_faint">#4A5363</item>
+        <item name="c_accent">#4ADE80</item>
+        <item name="c_accent2">#10B981</item>
+        <item name="c_accent_soft">#334ADE80</item>
+        <item name="c_on_accent">#052E16</item>
+        <item name="c_on_accent_muted">#1E6B3A</item>
+        <item name="c_ft">#A78BFA</item>
+        <item name="c_ft_soft">#33A78BFA</item>
+        <item name="c_on_ft">#150D2E</item>
+        <item name="c_skipped">#FF6B6B</item>
+        <item name="c_skipped_soft">#33FF6B6B</item>
+        <item name="c_card">#131D1A</item>
+        <item name="c_alarm_top">#082A18</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Palette.Rosa" parent="">
+        <item name="c_bg">#120D12</item>
+        <item name="c_surface">#1B141B</item>
+        <item name="c_surface2">#251C25</item>
+        <item name="c_divider">#322632</item>
+        <item name="c_text">#EEF1F5</item>
+        <item name="c_muted">#8A94A3</item>
+        <item name="c_faint">#4A5363</item>
+        <item name="c_accent">#FB7AB8</item>
+        <item name="c_accent2">#EC4899</item>
+        <item name="c_accent_soft">#33FB7AB8</item>
+        <item name="c_on_accent">#2B0A1A</item>
+        <item name="c_on_accent_muted">#7A2350</item>
+        <item name="c_ft">#8BD3FA</item>
+        <item name="c_ft_soft">#338BD3FA</item>
+        <item name="c_on_ft">#06202E</item>
+        <item name="c_skipped">#FF6B6B</item>
+        <item name="c_skipped_soft">#33FF6B6B</item>
+        <item name="c_card">#1B141B</item>
+        <item name="c_alarm_top">#2A0B1C</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Palette.Preto" parent="">
+        <item name="c_bg">#000000</item>
+        <item name="c_surface">#0D0D0F</item>
+        <item name="c_surface2">#18181B</item>
+        <item name="c_divider">#232327</item>
+        <item name="c_text">#EEF1F5</item>
+        <item name="c_muted">#8A94A3</item>
+        <item name="c_faint">#4A5363</item>
+        <item name="c_accent">#FFB547</item>
+        <item name="c_accent2">#FF8A3D</item>
+        <item name="c_accent_soft">#33FFB547</item>
+        <item name="c_on_accent">#1C1206</item>
+        <item name="c_on_accent_muted">#6B4A1A</item>
+        <item name="c_ft">#A78BFA</item>
+        <item name="c_ft_soft">#33A78BFA</item>
+        <item name="c_on_ft">#150D2E</item>
+        <item name="c_skipped">#FF6B6B</item>
+        <item name="c_skipped_soft">#33FF6B6B</item>
+        <item name="c_card">#0D0D0F</item>
+        <item name="c_alarm_top">#1A1005</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Palette.Claro" parent="">
+        <item name="c_bg">#F4F5F9</item>
+        <item name="c_surface">#FFFFFF</item>
+        <item name="c_surface2">#ECEEF3</item>
+        <item name="c_divider">#E1E4EB</item>
+        <item name="c_text">#141820</item>
+        <item name="c_muted">#5F6878</item>
+        <item name="c_faint">#A6ADBA</item>
+        <item name="c_accent">#E8870E</item>
+        <item name="c_accent2">#F2600C</item>
+        <item name="c_accent_soft">#29E8870E</item>
+        <item name="c_on_accent">#FFFFFF</item>
+        <item name="c_on_accent_muted">#FFE2C2</item>
+        <item name="c_ft">#7C4DEB</item>
+        <item name="c_ft_soft">#267C4DEB</item>
+        <item name="c_on_ft">#FFFFFF</item>
+        <item name="c_skipped">#E5484D</item>
+        <item name="c_skipped_soft">#22E5484D</item>
+        <item name="c_card">#FFFFFF</item>
+        <item name="c_alarm_top">#FFE3BD</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:colorAccent">@color/accent</item>
-        <item name="android:colorPrimary">@color/bg</item>
-        <item name="android:colorPrimaryDark">@color/bg</item>
-        <item name="android:colorControlActivated">@color/accent</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowBackground">@color/bg</item>
+        <item name="c_bg">#0D1117</item>
+        <item name="c_surface">#161B23</item>
+        <item name="c_surface2">#1F2631</item>
+        <item name="c_divider">#262E3A</item>
+        <item name="c_text">#EEF1F5</item>
+        <item name="c_muted">#8A94A3</item>
+        <item name="c_faint">#4A5363</item>
+        <item name="c_accent">#FFB547</item>
+        <item name="c_accent2">#FF8A3D</item>
+        <item name="c_accent_soft">#33FFB547</item>
+        <item name="c_on_accent">#1C1206</item>
+        <item name="c_on_accent_muted">#6B4A1A</item>
+        <item name="c_ft">#A78BFA</item>
+        <item name="c_ft_soft">#33A78BFA</item>
+        <item name="c_on_ft">#150D2E</item>
+        <item name="c_skipped">#FF6B6B</item>
+        <item name="c_skipped_soft">#33FF6B6B</item>
+        <item name="c_card">#161B23</item>
+        <item name="c_alarm_top">#2A1A08</item>
+        <item name="android:colorAccent">?attr/c_accent</item>
+        <item name="android:colorPrimary">?attr/c_bg</item>
+        <item name="android:colorPrimaryDark">?attr/c_bg</item>
+        <item name="android:colorControlActivated">?attr/c_accent</item>
+        <item name="android:statusBarColor">?attr/c_bg</item>
+        <item name="android:navigationBarColor">?attr/c_bg</item>
+        <item name="android:windowBackground">?attr/c_bg</item>
+        <item name="android:textColorPrimary">?attr/c_text</item>
+        <item name="android:textColorSecondary">?attr/c_muted</item>
+        <item name="android:textColorAlertDialogListItem">?attr/c_text</item>
+        <item name="android:colorControlNormal">?attr/c_muted</item>
         <item name="android:alertDialogTheme">@style/DialogTheme</item>
         <item name="android:datePickerDialogTheme">@style/DialogTheme</item>
         <item name="android:timePickerDialogTheme">@style/DialogTheme</item>
     </style>
 
     <style name="DialogTheme" parent="@android:style/Theme.Material.Dialog.Alert">
-        <item name="android:colorAccent">@color/accent</item>
-        <item name="android:colorControlActivated">@color/accent</item>
+        <item name="android:colorAccent">?attr/c_accent</item>
+        <item name="android:colorControlActivated">?attr/c_accent</item>
         <item name="android:windowBackground">@drawable/dialog_bg</item>
-        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorPrimary">?attr/c_text</item>
+        <item name="android:textColorSecondary">?attr/c_muted</item>
+        <item name="android:textColorAlertDialogListItem">?attr/c_text</item>
+        <item name="android:colorControlNormal">?attr/c_muted</item>
         <item name="android:timePickerStyle">@style/TimePickerStyle</item>
     </style>
 
     <style name="TimePickerStyle" parent="@android:style/Widget.Material.TimePicker">
-        <item name="android:headerBackground">@color/surface2</item>
-        <item name="android:numbersBackgroundColor">@color/surface2</item>
-        <item name="android:numbersSelectorColor">@color/accent</item>
-        <item name="android:numbersTextColor">@color/text</item>
+        <item name="android:headerBackground">?attr/c_surface2</item>
+        <item name="android:numbersBackgroundColor">?attr/c_surface2</item>
+        <item name="android:numbersSelectorColor">?attr/c_accent</item>
+        <item name="android:numbersTextColor">?attr/c_text</item>
     </style>
 
     <style name="AlarmTheme" parent="AppTheme">
@@ -40,7 +211,7 @@
         <item name="android:layout_marginTop">26dp</item>
         <item name="android:layout_marginBottom">10dp</item>
         <item name="android:layout_marginStart">4dp</item>
-        <item name="android:textColor">@color/text</item>
+        <item name="android:textColor">?attr/c_text</item>
         <item name="android:textSize">18sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
@@ -51,7 +222,7 @@
         <item name="android:layout_marginTop">-6dp</item>
         <item name="android:layout_marginBottom">10dp</item>
         <item name="android:layout_marginStart">4dp</item>
-        <item name="android:textColor">@color/muted</item>
+        <item name="android:textColor">?attr/c_muted</item>
         <item name="android:textSize">13sp</item>
     </style>
 
@@ -67,7 +238,7 @@
         <item name="android:layout_height">48dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:background">@drawable/pill_soft</item>
-        <item name="android:textColor">@color/accent</item>
+        <item name="android:textColor">?attr/c_accent</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">14sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>

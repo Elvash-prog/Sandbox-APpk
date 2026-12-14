@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cores do tema (cada paleta em themes.xml define todas). -->
+    <attr name="c_bg" format="color" />
+    <attr name="c_surface" format="color" />
+    <attr name="c_surface2" format="color" />
+    <attr name="c_divider" format="color" />
+    <attr name="c_text" format="color" />
+    <attr name="c_muted" format="color" />
+    <attr name="c_faint" format="color" />
+    <attr name="c_accent" format="color" />
+    <attr name="c_accent2" format="color" />
+    <attr name="c_accent_soft" format="color" />
+    <attr name="c_on_accent" format="color" />
+    <attr name="c_on_accent_muted" format="color" />
+    <attr name="c_ft" format="color" />
+    <attr name="c_ft_soft" format="color" />
+    <attr name="c_on_ft" format="color" />
+    <attr name="c_skipped" format="color" />
+    <attr name="c_skipped_soft" format="color" />
+    <attr name="c_card" format="color" />
+    <attr name="c_alarm_top" format="color" />
+</resources>

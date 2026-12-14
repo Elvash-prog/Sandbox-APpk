@@ -86,6 +86,39 @@ class Prefs(context: Context) {
         get() = sp.getInt("alarmVolume", 100)
         set(v) = sp.edit().putInt("alarmVolume", v).apply()
 
+    /** Escala: "cycle" (X dias sim, Y não) ou "weekly" (dias fixos da semana). Padrão: 12x36. */
+    var scaleType: String
+        get() = sp.getString("scaleType", "cycle")!!
+        set(v) = sp.edit().putString("scaleType", v).apply()
+
+    var onDays: Int
+        get() = sp.getInt("onDays", 1)
+        set(v) = sp.edit().putInt("onDays", v).apply()
+
+    var offDays: Int
+        get() = sp.getInt("offDays", 1)
+        set(v) = sp.edit().putInt("offDays", v).apply()
+
+    /** Dias da semana (1 = segunda ... 7 = domingo). Padrão: segunda a sexta. */
+    var weekDays: Set<java.time.DayOfWeek>
+        get() = sp.getStringSet("weekDays", setOf("1", "2", "3", "4", "5"))!!
+            .map { java.time.DayOfWeek.of(it.toInt()) }.toSet()
+        set(v) = sp.edit().putStringSet("weekDays", v.map { it.value.toString() }.toSet()).apply()
+
+    val pattern: ShiftSchedule.Pattern
+        get() = if (scaleType == "weekly") ShiftSchedule.Pattern.Weekly(weekDays)
+        else ShiftSchedule.Pattern.Cycle(onDays.coerceAtLeast(1), offDays.coerceAtLeast(0))
+
+    /** Tema de cores (ver [Themes]). */
+    var theme: String
+        get() = sp.getString("theme", Themes.DEFAULT)!!
+        set(v) = sp.edit().putString("theme", v).apply()
+
+    /** Imagem/GIF da tela do alarme: "full" = tela inteira, "frame" = num quadro no lugar do sino. */
+    var imageMode: String
+        get() = sp.getString("imageMode", "full")!!
+        set(v) = sp.edit().putString("imageMode", v).apply()
+
     /** Hora (epoch ms) do reforço pendente, ou 0. */
     var checkAt: Long
         get() = sp.getLong("checkAt", 0)
@@ -114,7 +147,7 @@ class Prefs(context: Context) {
     /** Restaura uma cópia feita por [exportJson]. Lança exceção se o arquivo não for válido. */
     fun importJson(text: String) {
         val root = JSONObject(text)
-        require(root.optString("app") == "despertador-12x36") { "Arquivo não é um backup do Despertador 12x36" }
+        require(root.optString("app") == "despertador-12x36") { "Arquivo não é um backup do Despertador de Escala" }
         val data = root.getJSONObject("dados")
         val e = sp.edit().clear()
         for (k in data.keys()) {
@@ -133,5 +166,5 @@ class Prefs(context: Context) {
         e.commit()
     }
 
-    fun schedule() = ShiftSchedule(referenceDate, shiftStart, alarmTime, skipped, extra)
+    fun schedule() = ShiftSchedule(referenceDate, shiftStart, alarmTime, skipped, extra, pattern)
 }
