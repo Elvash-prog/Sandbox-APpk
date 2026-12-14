@@ -138,6 +138,16 @@ tap_text "~4x4  ·" && sleep 2 && shot 9b-primeiro-dia 2
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap_text "Mês" && shot 9c-mes-4x4 3
 tap_text "Ajustes"; sleep 1
+scroll_top
+tap_text "Tipo de escala" && tap_text "~6x2 em turnos" && sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap_text "Horários por dia" && shot 9d-horarios-por-dia 2
+adb shell input keyevent KEYCODE_BACK; sleep 1
+shot 9e-ajustes-turnos 1
+tap_text "Início" && shot 9f-inicio-turnos 3
+adb shell input swipe 540 1900 540 500 400
+shot 9g-proximos-turnos 2
+tap_text "Ajustes"; sleep 1
 
 tap_text "Tema" && shot 10-temas 2
 tap_text "Claro"; sleep 3

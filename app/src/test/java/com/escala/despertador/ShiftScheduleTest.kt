@@ -171,6 +171,43 @@ class ShiftScheduleTest {
         assertEquals(23, s.shiftsInMonth(java.time.YearMonth.of(2026, 12)).size)
     }
 
+    @Test
+    fun seisPorDoisEmTurnos() {
+        val t = { h: Int, m: Int -> LocalTime.of(h, m) }
+        val manha = t(6, 0) to t(4, 30)
+        val tarde = t(14, 0) to t(12, 30)
+        val noite = t(22, 0) to t(20, 30)
+        val s = day.copy(
+            pattern = ShiftSchedule.Pattern.Cycle(6, 2),
+            slotTimes = mapOf(0 to manha, 1 to manha, 2 to tarde, 3 to tarde, 4 to noite, 5 to noite),
+        )
+        val list = s.upcoming(ref.atTime(0, 0), 7)
+        assertEquals(
+            listOf(t(6, 0), t(6, 0), t(14, 0), t(14, 0), t(22, 0), t(22, 0), t(6, 0)),
+            list.map { it.start.toLocalTime() },
+        )
+        assertEquals(listOf(0L, 1, 2, 3, 4, 5, 8), list.map { daysBetween(ref, it.date).toLong() })
+        assertEquals(ref.plusDays(4).atTime(20, 30), list[4].alarm)
+        // Depois do alarme da tarde do 3º dia, o próximo é o da tarde do 4º
+        assertEquals(ref.plusDays(3).atTime(12, 30), s.nextAlarm(ref.plusDays(2).atTime(13, 0))!!.alarm)
+        // FT numa folga usa o horário padrão
+        val ft = s.copy(extra = setOf(ref.plusDays(6)))
+        assertEquals(ref.plusDays(6).atTime(7, 0), ft.shiftOn(ref.plusDays(6)).start)
+    }
+
+    @Test
+    fun alarmeNaVesperaAntesDoDiaAnterior() {
+        // dia 1: plantão 22:00 (alarme 21:00); dia 2: plantão 06:00 com alarme na véspera às 23:00?
+        // Não faz sentido dois plantões assim, mas a ordem dos alarmes tem que ser respeitada.
+        val s = day.copy(
+            pattern = ShiftSchedule.Pattern.Cycle(2, 2),
+            slotTimes = mapOf(0 to (LocalTime.of(23, 30) to LocalTime.of(23, 0)), 1 to (LocalTime.of(6, 0) to LocalTime.of(22, 0))),
+        )
+        val list = s.upcoming(ref.atTime(0, 0), 2)
+        assertEquals(listOf(ref.atTime(22, 0), ref.atTime(23, 0)), list.map { it.alarm })
+        assertEquals(ref.atTime(22, 0), s.nextAlarm(ref.atTime(0, 0))!!.alarm)
+    }
+
     private fun daysBetween(a: LocalDate, b: LocalDate) =
         java.time.temporal.ChronoUnit.DAYS.between(a, b).toInt()
 }

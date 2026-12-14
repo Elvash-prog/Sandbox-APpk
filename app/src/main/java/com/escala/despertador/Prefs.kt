@@ -105,6 +105,19 @@ class Prefs(context: Context) {
             .map { java.time.DayOfWeek.of(it.toInt()) }.toSet()
         set(v) = sp.edit().putStringSet("weekDays", v.map { it.value.toString() }.toSet()).apply()
 
+    /** Horários por dia da escala: "posição:início:alarme" (segundos do dia), separados por vírgula. */
+    var slotTimes: Map<Int, Pair<LocalTime, LocalTime>>
+        get() = sp.getString("slotTimes", "")!!.split(',').filter { it.isNotBlank() }.mapNotNull { e ->
+            val p = e.split(':')
+            runCatching {
+                p[0].toInt() to (LocalTime.ofSecondOfDay(p[1].toLong()) to LocalTime.ofSecondOfDay(p[2].toLong()))
+            }.getOrNull()
+        }.toMap()
+        set(v) = sp.edit().putString(
+            "slotTimes",
+            v.entries.joinToString(",") { (k, t) -> "$k:${t.first.toSecondOfDay()}:${t.second.toSecondOfDay()}" },
+        ).apply()
+
     val pattern: ShiftSchedule.Pattern
         get() = if (scaleType == "weekly") ShiftSchedule.Pattern.Weekly(weekDays)
         else ShiftSchedule.Pattern.Cycle(onDays.coerceAtLeast(1), offDays.coerceAtLeast(0))
@@ -166,5 +179,5 @@ class Prefs(context: Context) {
         e.commit()
     }
 
-    fun schedule() = ShiftSchedule(referenceDate, shiftStart, alarmTime, skipped, extra, pattern)
+    fun schedule() = ShiftSchedule(referenceDate, shiftStart, alarmTime, skipped, extra, pattern, slotTimes)
 }

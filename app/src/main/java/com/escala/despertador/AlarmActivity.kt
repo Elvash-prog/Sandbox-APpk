@@ -54,7 +54,7 @@ class AlarmActivity : Activity() {
         findViewById<TextView>(R.id.date).text =
             LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", br)).replaceFirstChar { it.titlecase(br) }
         findViewById<TextView>(R.id.subtitle).text =
-            getString(R.string.ringing_subtitle, prefs.shiftStart.format(hhmm))
+            getString(R.string.ringing_subtitle, (currentShift(prefs)?.start?.toLocalTime() ?: prefs.shiftStart).format(hhmm))
         findViewById<TextView>(R.id.kind).setText(
             when {
                 AlarmService.current == AlarmService.Mode.REINFORCE -> R.string.ringing_kind_reinforce
@@ -138,14 +138,15 @@ class AlarmActivity : Activity() {
     }
 
     /** É FT? Procura o plantão cujo alarme acabou de tocar (até 1h atrás). */
-    private fun isFt(prefs: Prefs): Boolean {
+    private fun isFt(prefs: Prefs): Boolean = currentShift(prefs)?.extra ?: false
+
+    /** O plantão cujo alarme acabou de tocar (até 1h atrás; com soneca/reforço pode ser mais). */
+    private fun currentShift(prefs: Prefs): ShiftSchedule.Shift? {
         val sched = prefs.schedule()
         val now = LocalDateTime.now()
-        return (-1L..1L).map { LocalDate.now().plusDays(it) }
-            .filter { sched.hasShift(it) }
-            .map { sched.shiftOn(it) }
-            .firstOrNull { !it.alarm.isAfter(now.plusMinutes(1)) && it.alarm.isAfter(now.minusHours(1)) }
-            ?.extra ?: false
+        val near = (-1L..2L).map { LocalDate.now().plusDays(it) }.filter { sched.hasShift(it) }.map { sched.shiftOn(it) }
+        return near.firstOrNull { !it.alarm.isAfter(now.plusMinutes(1)) && it.alarm.isAfter(now.minusHours(1)) }
+            ?: near.filter { it.start.isAfter(now) }.minByOrNull { it.start }
     }
 
     private fun pulse(v: View, delay: Long) {

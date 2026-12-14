@@ -55,6 +55,15 @@
     <string name="row_ref">Dia de plantão</string>
     <string name="row_ref_first">Primeiro dia da sequência</string>
     <string name="row_ref_first_value">Próxima sequência começa: %1$s</string>
+    <string name="row_times">Horários por dia</string>
+    <string name="times_same">Iguais todos os dias · toque para variar (ex.: turnos)</string>
+    <string name="times_custom">Variam: %1$s</string>
+    <string name="times_hint">Toque num dia para escolher o início do plantão e o alarme. Os dias sem horário próprio e as FTs usam o horário padrão.</string>
+    <string name="times_row">Plantão %1$s · alarme %2$s</string>
+    <string name="times_default_tag">(padrão)</string>
+    <string name="times_reset">Mesmo horário em todos</string>
+    <string name="row_shift_default">Início do plantão (padrão e FT)</string>
+    <string name="row_alarm_default">Horário do alarme (padrão e FT)</string>
     <string name="row_scale">Tipo de escala</string>
     <string name="scale_custom">Personalizada…</string>
     <string name="scale_custom_detail">Você escolhe quantos dias trabalha e quantos folga</string>

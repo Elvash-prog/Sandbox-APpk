@@ -51,6 +51,8 @@ class MainActivity : Activity() {
     // Linhas de configuração (criadas uma vez, atualizadas em render()).
     private lateinit var rowRef: View
     private lateinit var rowScale: View
+    private lateinit var rowTimes: View
+    private lateinit var timesDivider: View
     private lateinit var rowTheme: View
     private lateinit var rowImage: View
     private lateinit var rowShift: View
@@ -206,6 +208,12 @@ class MainActivity : Activity() {
         rowAlarm = settingRow(scale, R.drawable.ic_alarm_tint, R.string.row_alarm) {
             pickTime(R.string.row_alarm, prefs.alarmTime) { prefs.alarmTime = it; changed() }
         }
+        timesDivider = View(this).apply {
+            setBackgroundColor(pc(R.color.divider))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { marginStart = dp(70) }
+        }
+        scale.addView(timesDivider)
+        rowTimes = settingRow(scale, R.drawable.ic_clock, R.string.row_times) { editSlotTimes() }
 
         val sound = findViewById<LinearLayout>(R.id.soundCard)
         rowTone = settingRow(sound, R.drawable.ic_music, R.string.row_ringtone) { pickRingtone() }
@@ -385,7 +393,7 @@ class MainActivity : Activity() {
         date.text = getString(R.string.hero_date, shortDay(next.alarm), untilText(next.alarm))
         chip.visibility = View.VISIBLE
         chip.text = if (next.extra) getString(R.string.chip_ft, next.start.format(hhmm))
-        else getString(R.string.chip_shift, if (isNight()) "🌙" else "☀️", next.start.format(hhmm))
+        else getString(R.string.chip_shift, if (next.start.hour !in 5..16) "🌙" else "☀️", next.start.format(hhmm))
     }
 
     private fun renderRows(sched: ShiftSchedule) {
@@ -397,6 +405,23 @@ class MainActivity : Activity() {
         }
         val pattern = prefs.pattern
         setValue(rowScale, "${Scales.name(pattern)}  ·  ${Scales.detail(pattern)}")
+        val slots = Scales.slots(pattern)
+        val custom = prefs.slotTimes.filterKeys { k -> slots.any { it.first == k } }
+        val manySlots = slots.size > 1
+        rowTimes.visibility = if (manySlots) View.VISIBLE else View.GONE
+        timesDivider.visibility = rowTimes.visibility
+        setValue(
+            rowTimes,
+            if (custom.isEmpty()) getString(R.string.times_same)
+            else getString(
+                R.string.times_custom,
+                slots.map { (k, _) -> (custom[k]?.first ?: prefs.shiftStart).format(hhmm) }.distinct().joinToString(", "),
+            ),
+        )
+        rowShift.findViewById<TextView>(R.id.title)
+            .setText(if (custom.isEmpty()) R.string.row_shift else R.string.row_shift_default)
+        rowAlarm.findViewById<TextView>(R.id.title)
+            .setText(if (custom.isEmpty()) R.string.row_alarm else R.string.row_alarm_default)
         val block = pattern is ShiftSchedule.Pattern.Cycle && pattern.on > 1
         rowRef.visibility = if (pattern is ShiftSchedule.Pattern.Weekly) View.GONE else View.VISIBLE
         rowRef.findViewById<TextView>(R.id.title).setText(if (block) R.string.row_ref_first else R.string.row_ref)
@@ -743,7 +768,8 @@ class MainActivity : Activity() {
         val current = prefs.pattern
         val labels = Scales.presets.map { "${it.title}  ·  ${it.detail}" } +
             getString(R.string.scale_custom) + getString(R.string.scale_week)
-        val checked = Scales.presets.indexOfFirst { it.pattern == current }.let {
+        val hasTimes = prefs.slotTimes.isNotEmpty()
+        val checked = Scales.presets.indexOfFirst { it.pattern == current && (it.starts != null) == hasTimes }.let {
             when {
                 it >= 0 -> it
                 current is ShiftSchedule.Pattern.Cycle -> labels.size - 2
@@ -755,7 +781,7 @@ class MainActivity : Activity() {
             .setSingleChoiceItems(labels.toTypedArray(), checked) { d, i ->
                 d.dismiss()
                 when {
-                    i < Scales.presets.size -> applyScale(Scales.presets[i].pattern)
+                    i < Scales.presets.size -> applyScale(Scales.presets[i].pattern, Scales.presets[i].starts, preset = true)
                     i == Scales.presets.size -> pickCustomCycle()
                     else -> pickWeekDays()
                 }
@@ -764,8 +790,14 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun applyScale(p: ShiftSchedule.Pattern) {
+    private fun applyScale(p: ShiftSchedule.Pattern, starts: List<LocalTime>? = null, preset: Boolean = false) {
         val before = prefs.pattern
+        // Modelo pronto: usa os horários dele (alarme com a mesma antecedência do padrão) ou nenhum.
+        // Personalizada/dias da semana: mantém os horários por dia que já tinha.
+        if (preset) {
+            prefs.slotTimes = starts?.withIndex()?.associate { (i, st) -> i to (st to st.minusMinutes(alarmGapMinutes())) }
+                ?: emptyMap()
+        }
         when (p) {
             is ShiftSchedule.Pattern.Cycle -> { prefs.scaleType = "cycle"; prefs.onDays = p.on; prefs.offDays = p.off }
             is ShiftSchedule.Pattern.Weekly -> { prefs.scaleType = "weekly"; prefs.weekDays = p.days }
@@ -827,6 +859,62 @@ class MainActivity : Activity() {
                 else applyScale(ShiftSchedule.Pattern.Weekly(days))
             }
             .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /** Quantos minutos antes do plantão o alarme toca (pelo horário padrão). */
+    private fun alarmGapMinutes(start: LocalTime = prefs.shiftStart, alarm: LocalTime = prefs.alarmTime): Long =
+        Math.floorMod(Duration.between(alarm, start).toMinutes(), 24 * 60L).let { if (it == 0L) 90L else it }
+
+    /** Horários diferentes para cada dia da sequência (ex.: 2 de manhã, 2 à tarde, 2 à noite). */
+    private fun editSlotTimes() {
+        val slots = Scales.slots(prefs.pattern)
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(4), dp(12), dp(4)) }
+        fun refresh() {
+            box.removeAllViews()
+            box.addView(TextView(this).apply {
+                setText(R.string.times_hint); textSize = 13f; setTextColor(pc(R.color.muted))
+                setPadding(dp(12), 0, dp(12), dp(8))
+            })
+            val custom = prefs.slotTimes
+            for ((slot, label) in slots) {
+                val own = custom[slot]
+                val (start, alarm) = own ?: (prefs.shiftStart to prefs.alarmTime)
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(14), dp(10), dp(14), dp(10))
+                    background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(pc(R.color.surface2)) }
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                        .apply { bottomMargin = dp(8) }
+                }
+                row.addView(TextView(this).apply {
+                    text = label; textSize = 15f; setTextColor(pc(R.color.text)); typeface = Typeface.DEFAULT_BOLD
+                })
+                row.addView(TextView(this).apply {
+                    text = getString(R.string.times_row, start.format(hhmm), alarm.format(hhmm)) +
+                        if (own == null) "  " + getString(R.string.times_default_tag) else ""
+                    textSize = 14f; setTextColor(pc(if (own == null) R.color.muted else R.color.accent))
+                })
+                row.setOnClickListener {
+                    TimeDialog(this, R.string.row_shift, start) { st ->
+                        val suggested = st.minusMinutes(alarmGapMinutes(start, alarm))
+                        TimeDialog(this, R.string.row_alarm, suggested) { al ->
+                            prefs.slotTimes = prefs.slotTimes + (slot to (st to al))
+                            changed()
+                            refresh()
+                        }.show()
+                    }.show()
+                }
+                box.addView(row)
+            }
+        }
+        refresh()
+        val scroll = android.widget.ScrollView(this).apply { addView(box) }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.row_times)
+            .setView(scroll)
+            .setPositiveButton(R.string.ok, null)
+            .setNeutralButton(R.string.times_reset) { _, _ -> prefs.slotTimes = emptyMap(); changed() }
             .show()
     }
 
