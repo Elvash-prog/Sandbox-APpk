@@ -48,11 +48,13 @@ jobs:
           script: bash scripts/screenshots.sh
 
       - name: Apagar prints antigos
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release delete screenshots --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
 
       - name: Publicar prints (Release "screenshots")
+        if: always()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: screenshots

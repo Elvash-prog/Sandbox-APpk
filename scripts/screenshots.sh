@@ -14,6 +14,7 @@ adb install -r "$APK"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow || true
 
+FAILS=0
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "print: $1"; }
 
 # Acha o centro de um elemento pelo texto (via uiautomator).
@@ -40,7 +41,14 @@ tap_text() {
     if [ -n "$xy" ]; then adb shell input tap $xy; return 0; fi
     adb shell input swipe 540 1700 540 900 300; sleep 1
   done
-  echo "nao achei: $1"; return 1
+  echo "nao achei: $1"
+  FAILS=$((FAILS + 1))
+  if [ "$FAILS" -le 3 ]; then
+    adb exec-out screencap -p > "$OUT/falha-$FAILS.png"
+    adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tail -2
+    adb logcat -d -b crash | tail -40
+  fi
+  return 1
 }
 scroll_top() { for _ in 1 2 3 4; do adb shell input swipe 540 600 540 2000 150; done; sleep 1; }
 
