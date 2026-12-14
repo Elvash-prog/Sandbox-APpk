@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Despertador de Escala</string>
+    <string name="app_name">Despertador CLT</string>
 
     <!-- Cabeçalho -->
     <string name="greeting_work">Hoje é dia de plantão 💪</string>
@@ -168,7 +168,7 @@
     <string name="month_share">Compartilhar como imagem</string>
     <string name="month_share_chooser">Compartilhar escala</string>
     <string name="month_hint">Toque num dia para pular o alarme ou marcar FT.</string>
-    <string name="month_footer">Feito com Despertador de Escala</string>
+    <string name="month_footer">Feito com Despertador CLT</string>
 
     <!-- Backup -->
     <string name="section_backup">Backup</string>

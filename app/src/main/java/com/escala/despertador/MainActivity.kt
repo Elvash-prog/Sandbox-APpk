@@ -82,7 +82,7 @@ class MainActivity : Activity() {
         buildNav()
         selectTab(savedInstanceState?.getInt("tab") ?: 0)
         findViewById<TextView>(R.id.version).text =
-            "Despertador de Escala · versão " + packageManager.getPackageInfo(packageName, 0).versionName
+            "Despertador CLT · versão " + packageManager.getPackageInfo(packageName, 0).versionName
 
         findViewById<Switch>(R.id.enabled).setOnCheckedChangeListener { _, on ->
             if (on != prefs.enabled) { prefs.enabled = on; changed() }
@@ -249,7 +249,7 @@ class MainActivity : Activity() {
             startActivityForResult(
                 Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/json")
-                    .putExtra(Intent.EXTRA_TITLE, "despertador-escala-backup.json"),
+                    .putExtra(Intent.EXTRA_TITLE, "despertador-clt-backup.json"),
                 REQ_EXPORT,
             )
         }.findViewById<TextView>(R.id.value).setText(R.string.backup_save_value)

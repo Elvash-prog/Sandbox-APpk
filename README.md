@@ -1,11 +1,11 @@
-# Despertador 12x36
+# Despertador CLT
 
-App Android de despertador para quem trabalha em **escala 12x36** (12 horas de plantão, 36 de folga).
+App Android de despertador para quem trabalha em escala: **12x36**, 24x48, 24x72, 2x2, 4x4, 6x2, 5x2, 6x1, uma escala personalizada ou dias da semana escolhidos. Tem temas de cores e dá para pôr uma foto ou GIF na tela do alarme.
 Você informa **um dia** em que trabalha e o horário, e o alarme passa a tocar **só nos dias de plantão**, um dia sim, um dia não, para sempre. Não precisa ficar ligando e desligando alarme no despertador comum.
 
 ## Baixar
 
-Baixe o **Despertador12x36.apk** em [Releases → Despertador 12x36 (última versão)](../../releases/tag/despertador-latest) pelo celular e instale. O Android vai pedir para permitir "instalar apps desconhecidos" do navegador.
+Baixe o **DespertadorCLT.apk** em [Releases → Despertador CLT (última versão)](../../releases/tag/despertador-latest) pelo celular e instale. O Android vai pedir para permitir "instalar apps desconhecidos" do navegador.
 
 O APK é gerado sozinho pelo GitHub Actions a cada mudança no código (`.github/workflows/build-android.yml`).
 

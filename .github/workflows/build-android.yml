@@ -1,4 +1,4 @@
-name: Build APK (Despertador 12x36)
+name: Build APK (Despertador CLT)
 
 # Compila o APK numa maquina Linux do GitHub e publica num link fixo (Releases).
 # Roda a cada push ou manualmente na aba "Actions" (botao "Run workflow").
@@ -28,25 +28,31 @@ jobs:
       - name: Compilar o APK
         run: |
           ./gradlew --no-daemon assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk Despertador12x36.apk
+          cp app/build/outputs/apk/debug/app-debug.apk DespertadorCLT.apk
 
       - name: Artifact temporario
         uses: actions/upload-artifact@v4
         with:
-          name: Despertador12x36-apk
-          path: Despertador12x36.apk
+          name: DespertadorCLT-apk
+          path: DespertadorCLT.apk
           if-no-files-found: error
+
+      - name: Tirar o APK com o nome antigo do Release
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete-asset despertador-latest Despertador12x36.apk -y -R "${{ github.repository }}" || true
 
       - name: Publicar Release (link fixo)
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: despertador-latest
-          name: Despertador 12x36 (ultima versao)
+          name: Despertador CLT (ultima versao)
           target_commitish: ${{ github.sha }}
           body: |
-            APK do Despertador 12x36 (branch ${{ github.ref_name }}, commit ${{ github.sha }}).
-            Baixe o Despertador12x36.apk abaixo pelo celular e instale.
+            APK do Despertador CLT (branch ${{ github.ref_name }}, commit ${{ github.sha }}).
+            Baixe o DespertadorCLT.apk abaixo pelo celular e instale.
             O Android vai pedir para permitir "instalar apps desconhecidos" do navegador.
-          files: Despertador12x36.apk
+          files: DespertadorCLT.apk
           make_latest: "true"

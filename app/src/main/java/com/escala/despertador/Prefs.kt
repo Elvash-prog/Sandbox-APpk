@@ -147,7 +147,7 @@ class Prefs(context: Context) {
     /** Restaura uma cópia feita por [exportJson]. Lança exceção se o arquivo não for válido. */
     fun importJson(text: String) {
         val root = JSONObject(text)
-        require(root.optString("app") == "despertador-12x36") { "Arquivo não é um backup do Despertador de Escala" }
+        require(root.optString("app") == "despertador-12x36") { "Arquivo não é um backup do Despertador CLT" }
         val data = root.getJSONObject("dados")
         val e = sp.edit().clear()
         for (k in data.keys()) {
