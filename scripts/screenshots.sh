@@ -134,7 +134,7 @@ adb shell am start -n $PKG/.MainActivity; sleep 2
 tap_text "Ajustes"; sleep 1
 scroll_top
 tap_text "Tipo de escala" && shot 9-escalas 2
-tap_text "~4x4" && sleep 2 && shot 9b-primeiro-dia 2
+tap_text "~4x4  ·" && sleep 2 && shot 9b-primeiro-dia 2
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap_text "Mês" && shot 9c-mes-4x4 3
 tap_text "Ajustes"; sleep 1

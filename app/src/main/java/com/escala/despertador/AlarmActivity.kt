@@ -111,7 +111,7 @@ class AlarmActivity : Activity() {
                 findViewById<View>(R.id.scrim).apply {
                     background = GradientDrawable(
                         GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(a(0x40), a(0x20), a(0x99), a(0xE6)),
+                        intArrayOf(a(0x55), a(0x40), a(0xB3), a(0xF0)),
                     )
                     visibility = View.VISIBLE
                 }
