@@ -263,9 +263,9 @@
     <string name="ft_value_value">%1$s por FT</string>
     <string name="ft_value_hint">Quanto você recebe por FT (aparece no resumo da aba Mês).</string>
     <string name="ft_value_clear">Apagar</string>
-    <string name="month_summary_swaps"> · %1$d troca(s)</string>
+    <string name="month_summary_swaps">" · %1$d troca(s)"</string>
     <string name="month_hours">⏱ %1$d h no mês</string>
-    <string name="month_holidays"> · 🎉 %1$d em feriado</string>
+    <string name="month_holidays">" · 🎉 %1$d em feriado"</string>
     <string name="month_money">💰 %1$d FT(s) × %2$s = %3$s</string>
 
     <!-- Widget -->

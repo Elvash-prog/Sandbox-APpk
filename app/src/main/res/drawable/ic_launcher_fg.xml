@@ -3,7 +3,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.25" android:scaleY="1.25">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.12" android:scaleY="1.12">
     <!-- Relógio -->
     <path android:strokeColor="#1C1206" android:strokeWidth="4.2"
         android:pathData="M54,33a14,14 0 1,1 0,28a14,14 0 1,1 0,-28z" />
