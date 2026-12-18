@@ -306,6 +306,51 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
+            <!-- Férias / atestado / folgas -->
+            <TextView
+                android:id="@+id/offTitle"
+                style="@style/Section"
+                android:text="@string/section_off" />
+
+            <LinearLayout
+                android:id="@+id/offCard"
+                style="@style/Card"
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="16dp">
+
+                <TextView
+                    android:id="@+id/offSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="?attr/c_text"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/offPeriod"
+                        style="@style/Pill"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/pill_off"
+                        android:text="@string/off_period"
+                        android:textColor="?attr/c_skipped" />
+
+                    <Button
+                        android:id="@+id/offClear"
+                        style="@style/Pill"
+                        android:background="@drawable/pill_off"
+                        android:text="@string/off_clear"
+                        android:textColor="?attr/c_skipped" />
+                </LinearLayout>
+            </LinearLayout>
+
             <!-- Próximos alarmes -->
             <TextView
                 android:id="@+id/upcomingTitle"

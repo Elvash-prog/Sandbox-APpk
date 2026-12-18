@@ -70,6 +70,8 @@ cat > /tmp/despertador.xml <<XML
         <string>$((TODAY + 3))</string>
         <string>$((TODAY + 7))</string>
     </set>
+    <int name="ftValue" value="15000" />
+    <int name="leave" value="45" />
     <set name="skipped">
         <string>$((TODAY + 4))</string>
     </set>
@@ -192,4 +194,23 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 tap_text "Imagem no alarme" && tap_text "~num quadro"; sleep 1
 tap_text "Imagem no alarme" && tap_text "Ver como fica" && shot 12c-alarme-quadro 4
 adb shell input keyevent KEYCODE_BACK; sleep 1
+
+# 7. Widget, ícone e resumo do mês
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.MainActivity --ez previewWidget true
+shot 13-widget 4
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap_text "Mês" && shot 13b-mes-resumo 3
+tap_text "Início"; sleep 1
+adb shell input swipe 540 1900 540 300 400; sleep 1
+shot 13c-ferias 2
+tap_text "Período sem alarme" && shot 13d-periodo-ferias 2
+adb shell input keyevent KEYCODE_BACK; sleep 1
+scroll_top
+tap_text "hoje" && shot 13e-acoes-do-dia 2
+tap_text "~Trocar este plantão" && shot 13f-troca 2
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell input swipe 540 2000 540 400 300
+shot 14-icone 3
 ls -la "$OUT"

@@ -43,6 +43,11 @@ class Prefs(context: Context) {
         get() = sp.getString("ringtone", null)?.let(Uri::parse) ?: Settings.System.DEFAULT_ALARM_ALERT_URI
         set(v) = sp.edit().putString("ringtone", v.toString()).apply()
 
+    /** Nome da música escolhida do celular (vazio = toque do sistema). */
+    var ringtoneName: String
+        get() = sp.getString("ringtoneName", "")!!
+        set(v) = sp.edit().putString("ringtoneName", v).apply()
+
     /** Plantões em que o alarme não toca. */
     var skipped: Set<LocalDate>
         get() = getDates("skipped")
@@ -118,6 +123,54 @@ class Prefs(context: Context) {
             v.entries.joinToString(",") { (k, t) -> "$k:${t.first.toSecondOfDay()}:${t.second.toSecondOfDay()}" },
         ).apply()
 
+    /** Horário próprio de FTs/trocas: "epochDay:início:alarme", separados por vírgula. */
+    var extraTimes: Map<LocalDate, Pair<LocalTime, LocalTime>>
+        get() = sp.getString("extraTimes", "")!!.split(',').filter { it.isNotBlank() }.mapNotNull { e ->
+            val p = e.split(':')
+            runCatching {
+                LocalDate.ofEpochDay(p[0].toLong()) to
+                    (LocalTime.ofSecondOfDay(p[1].toLong()) to LocalTime.ofSecondOfDay(p[2].toLong()))
+            }.getOrNull()
+        }.toMap()
+        set(v) {
+            val limit = LocalDate.now().minusDays(3)
+            sp.edit().putString(
+                "extraTimes",
+                v.filterKeys { it.isAfter(limit) }.entries
+                    .joinToString(",") { (d, t) -> "${d.toEpochDay()}:${t.first.toSecondOfDay()}:${t.second.toSecondOfDay()}" },
+            ).apply()
+        }
+
+    /** Trocas de plantão: dia que deu → dia que vai trabalhar no lugar. */
+    var swaps: Map<LocalDate, LocalDate>
+        get() = sp.getStringSet("swaps", emptySet())!!.mapNotNull { e ->
+            val p = e.split(':')
+            runCatching { LocalDate.ofEpochDay(p[0].toLong()) to LocalDate.ofEpochDay(p[1].toLong()) }.getOrNull()
+        }.toMap()
+        set(v) {
+            val limit = LocalDate.now().minusDays(3)
+            sp.edit().putStringSet(
+                "swaps",
+                v.filter { (a, b) -> a.isAfter(limit) || b.isAfter(limit) }
+                    .map { (a, b) -> "${a.toEpochDay()}:${b.toEpochDay()}" }.toSet(),
+            ).apply()
+        }
+
+    /** Aviso de "hora de sair": minutos antes do início do plantão (0 = desligado). */
+    var leaveMinutes: Int
+        get() = sp.getInt("leave", 0)
+        set(v) = sp.edit().putInt("leave", v).apply()
+
+    /** Duração de um plantão, em horas (para o resumo do mês). */
+    var shiftHours: Int
+        get() = sp.getInt("shiftHours", 12)
+        set(v) = sp.edit().putInt("shiftHours", v).apply()
+
+    /** Quanto paga uma FT, em centavos (0 = não mostra valores). */
+    var ftValueCents: Int
+        get() = sp.getInt("ftValue", 0)
+        set(v) = sp.edit().putInt("ftValue", v).apply()
+
     val pattern: ShiftSchedule.Pattern
         get() = if (scaleType == "weekly") ShiftSchedule.Pattern.Weekly(weekDays)
         else ShiftSchedule.Pattern.Cycle(onDays.coerceAtLeast(1), offDays.coerceAtLeast(0))
@@ -179,5 +232,5 @@ class Prefs(context: Context) {
         e.commit()
     }
 
-    fun schedule() = ShiftSchedule(referenceDate, shiftStart, alarmTime, skipped, extra, pattern, slotTimes)
+    fun schedule() = ShiftSchedule(referenceDate, shiftStart, alarmTime, skipped, extra, pattern, slotTimes, extraTimes)
 }

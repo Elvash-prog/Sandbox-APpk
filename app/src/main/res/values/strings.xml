@@ -116,7 +116,7 @@
     <string name="time_pick_hour">Toque na hora</string>
     <string name="time_pick_minute">Agora os minutos (ou toque na hora para trocar)</string>
     <string name="ft_already_shift">%1$s já é dia de plantão normal.</string>
-    <string name="ft_added">%1$d FT(s) marcada(s). Depois o alarme volta ao dia sim, dia não.</string>
+    <string name="ft_added">%1$d FT(s) marcada(s). Depois a escala segue normal.</string>
     <string name="ft_period_none">Todos os dias desse período já são plantão normal.</string>
     <string name="ft_period_invalid">O último dia precisa ser depois do primeiro (máximo de 366 dias).</string>
     <string name="ft_clear_confirm">Remover todas as FTs marcadas? A escala volta ao normal.</string>
@@ -214,4 +214,67 @@
     <string name="warn_fullscreen">Libere a tela cheia para o alarme aparecer por cima do bloqueio.</string>
     <string name="fix">Resolver</string>
     <string name="not_configured">Primeiro diga quando é o seu plantão.</string>
+
+    <!-- Trocas, feriados, férias -->
+    <string name="label_swap">troca</string>
+    <string name="label_holiday">feriado</string>
+    <string name="legend_holiday">Feriado</string>
+    <string name="up_swap">Troca às %1$s</string>
+    <string name="day_title_swap">%1$s · troca</string>
+    <string name="action_swap">🔁 Trocar este plantão com um colega…</string>
+    <string name="action_undo_swap">↩️ Desfazer a troca (volta o plantão de %1$s)</string>
+    <string name="action_ft_time">🕒 Mudar o horário deste dia (agora %1$s, alarme %2$s)</string>
+    <string name="swap_pick_title">Em que dia você vai trabalhar no lugar?</string>
+    <string name="swap_invalid">Escolha outro dia, a partir de hoje.</string>
+    <string name="swap_already">%1$s já tem plantão. Escolha uma folga.</string>
+    <string name="swap_done">Troca feita: não toca em %1$s, toca em %2$s.</string>
+    <string name="swap_undone">Troca desfeita.</string>
+    <string name="section_off">Férias, atestado e folgas</string>
+    <string name="off_period">Período sem alarme</string>
+    <string name="off_clear">Voltar a tocar</string>
+    <string name="off_none">Nenhum plantão sem alarme. Vai sair de férias ou pegou atestado? Marque o período e o alarme não toca nesses dias.</string>
+    <string name="off_summary">🌴 %1$d plantão(ões) sem alarme\n%2$s</string>
+    <string name="off_none_in_period">Não há plantões nesse período.</string>
+    <string name="off_added">%1$d plantão(ões) sem alarme.</string>
+    <string name="off_clear_confirm">Voltar a tocar em todos os plantões marcados sem alarme? (As trocas continuam.)</string>
+    <string name="off_clear_yes">Sim, voltar a tocar</string>
+
+    <!-- Aviso de sair -->
+    <string name="leave">Aviso de sair de casa</string>
+    <string name="leave_off">Desligado · toque para avisar antes do plantão</string>
+    <string name="leave_value">%1$d min antes do início do plantão</string>
+    <string name="leave_option">%1$d minutos antes do plantão</string>
+    <string name="channel_leave">Hora de sair</string>
+    <string name="leave_title">Hora de sair! 🚗</string>
+    <string name="leave_text">Plantão às %1$s</string>
+    <string name="leave_text_ft">FT às %1$s</string>
+
+    <!-- Toque -->
+    <string name="tone_system">🔔 Toques do celular</string>
+    <string name="tone_music">🎵 Música do celular (MP3…)</string>
+    <string name="tone_music_ok">Música escolhida ✔ Use \"Testar o alarme\" para ouvir</string>
+
+    <!-- Resumo do mês -->
+    <string name="row_hours">Duração do plantão</string>
+    <string name="hours_value">%1$d horas · para somar as horas do mês</string>
+    <string name="hours_option">%1$d horas</string>
+    <string name="row_ft_value">Valor da FT</string>
+    <string name="ft_value_none">Não informado · toque para ver quanto as FTs rendem</string>
+    <string name="ft_value_value">%1$s por FT</string>
+    <string name="ft_value_hint">Quanto você recebe por FT (aparece no resumo da aba Mês).</string>
+    <string name="ft_value_clear">Apagar</string>
+    <string name="month_summary_swaps"> · %1$d troca(s)</string>
+    <string name="month_hours">⏱ %1$d h no mês</string>
+    <string name="month_holidays"> · 🎉 %1$d em feriado</string>
+    <string name="month_money">💰 %1$d FT(s) × %2$s = %3$s</string>
+
+    <!-- Widget -->
+    <string name="widget_name">Próximo alarme</string>
+    <string name="widget_description">Próximo alarme e os próximos 7 dias da escala</string>
+    <string name="widget_label">PRÓXIMO ALARME</string>
+    <string name="widget_setup">Toque para configurar</string>
+    <string name="widget_off">Alarme desligado</string>
+    <string name="widget_next">%1$s · plantão %2$s</string>
+    <string name="widget_next_ft">%1$s · FT %2$s</string>
+    <string name="widget_today">hoje</string>
 </resources>

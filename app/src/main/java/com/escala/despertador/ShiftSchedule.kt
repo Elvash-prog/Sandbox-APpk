@@ -33,6 +33,8 @@ data class ShiftSchedule(
      * Dias sem entrada (e as FTs) usam [shiftStart] e [alarmTime].
      */
     val slotTimes: Map<Int, Pair<LocalTime, LocalTime>> = emptyMap(),
+    /** Horário próprio de uma FT/troca (início, alarme). Vale mais que tudo para aquele dia. */
+    val extraTimes: Map<LocalDate, Pair<LocalTime, LocalTime>> = emptyMap(),
 ) {
     sealed class Pattern {
         /** [on] dias trabalhando seguidos, depois [off] dias de folga, e repete. */
@@ -71,8 +73,10 @@ data class ShiftSchedule(
         is Pattern.Weekly -> if (date.dayOfWeek in pattern.days) date.dayOfWeek.value - 1 else null
     }
 
-    private fun timesOn(date: LocalDate): Pair<LocalTime, LocalTime> =
-        slotOf(date)?.let { slotTimes[it] } ?: (shiftStart to alarmTime)
+    /** (início do plantão, alarme) desse dia. */
+    fun timesOn(date: LocalDate): Pair<LocalTime, LocalTime> =
+        extraTimes[date]?.takeIf { date in extra && !isWorkDay(date) }
+            ?: slotOf(date)?.let { slotTimes[it] } ?: (shiftStart to alarmTime)
 
     /** Tem plantão nesse dia (escala normal ou FT)? */
     fun hasShift(date: LocalDate): Boolean = isWorkDay(date) || date in extra
@@ -121,6 +125,21 @@ data class ShiftSchedule(
             .filter { !it.skipped }
             .map { it.date.minusDays(1).atTime(reminderTime) to it }
             .firstOrNull { (at, s) -> at.isAfter(now) && at.isBefore(s.alarm) }
+
+    /**
+     * Próximo aviso de "hora de sair": [minutesBefore] minutos antes do início do plantão,
+     * só se for depois do alarme (senão não faz sentido) e o plantão não estiver pulado.
+     */
+    fun nextLeave(now: LocalDateTime, minutesBefore: Long): Pair<LocalDateTime, Shift>? =
+        generateSequence(now.toLocalDate().minusDays(1)) { it.plusDays(1) }
+            .take(MAX_DAYS)
+            .filter(::hasShift)
+            .map(::shiftOn)
+            .filter { !it.skipped }
+            .map { it.start.minusMinutes(minutesBefore) to it }
+            .filter { (at, s) -> at.isAfter(now) && at.isAfter(s.alarm) }
+            .take(3)
+            .minByOrNull { it.first }
 
     /** Todos os plantões do mês (normais e FTs, incluindo os pulados), para o mês inteiro. */
     fun shiftsInMonth(month: java.time.YearMonth): List<Shift> =

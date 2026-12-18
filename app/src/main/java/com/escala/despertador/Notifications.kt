@@ -17,6 +17,8 @@ object Notifications {
     private const val CHANNEL = "lembretes"
     private const val ID_REMIND = 50
     private const val ID_CHECK = 51
+    private const val ID_LEAVE = 52
+    private const val CHANNEL_LEAVE = "sair"
     private val hhmm = DateTimeFormatter.ofPattern("HH:mm")
 
     private fun channel(context: Context) {
@@ -81,6 +83,45 @@ object Notifications {
             .addAction(Notification.Action.Builder(null, context.getString(R.string.check_awake), awake).build())
             .build()
         context.getSystemService(NotificationManager::class.java).notify(ID_CHECK, n)
+    }
+
+    /** "Hora de sair! Plantão às 07:00" — toca como alarme curto (som de notificação no volume do alarme). */
+    fun showLeave(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CHANNEL_LEAVE) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_LEAVE, context.getString(R.string.channel_leave), NotificationManager.IMPORTANCE_HIGH).apply {
+                    setSound(
+                        android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION),
+                        android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build(),
+                    )
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 500, 300, 500, 300, 500)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                },
+            )
+        }
+        val sched = Prefs(context).schedule()
+        val now = LocalDateTime.now()
+        val shift = (0L..1L).map { LocalDate.now().plusDays(it) }.filter { sched.hasShift(it) }
+            .map { sched.shiftOn(it) }.filter { it.start.isAfter(now) && !it.skipped }.minByOrNull { it.start } ?: return
+        val n = Notification.Builder(context, CHANNEL_LEAVE)
+            .setSmallIcon(R.drawable.ic_alarm)
+            .setContentTitle(context.getString(R.string.leave_title))
+            .setContentText(
+                context.getString(
+                    if (shift.extra) R.string.leave_text_ft else R.string.leave_text,
+                    shift.start.format(hhmm),
+                ),
+            )
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setContentIntent(openApp(context))
+            .setAutoCancel(true)
+            .build()
+        nm.notify(ID_LEAVE, n)
     }
 
     fun cancelCheck(context: Context) {

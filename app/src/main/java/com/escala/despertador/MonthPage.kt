@@ -167,19 +167,37 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
         }
         card.addView(legend)
 
+        legend.addView(TextView(activity).apply { text = "🎉 " + activity.getString(R.string.legend_holiday); textSize = 12f; setTextColor(activity.pc(R.color.muted)) })
+
+        // Resumo: plantões, FTs, trocas, horas, feriados e quanto as FTs rendem.
         val shifts = sched.shiftsInMonth(month)
-        card.addView(TextView(activity).apply {
-            text = activity.getString(
-                R.string.month_summary,
-                shifts.count { !it.extra && !it.skipped },
-                shifts.count { it.extra && !it.skipped },
-                shifts.count { it.skipped },
+        val swapDays = prefs.swaps.values.toSet()
+        val worked = shifts.filter { !it.skipped }
+        val fts = worked.count { it.extra && it.date !in swapDays }
+        val swaps = worked.count { it.date in swapDays }
+        val normal = worked.count { !it.extra }
+        val hours = worked.size * prefs.shiftHours
+        val holidays = worked.count { Holidays.name(it.date) != null }
+        val lines = mutableListOf(
+            activity.getString(R.string.month_summary, normal, fts, shifts.count { it.skipped }) +
+                if (swaps > 0) activity.getString(R.string.month_summary_swaps, swaps) else "",
+            activity.getString(R.string.month_hours, hours) +
+                if (holidays > 0) activity.getString(R.string.month_holidays, holidays) else "",
+        )
+        if (prefs.ftValueCents > 0 && fts > 0) {
+            lines += activity.getString(
+                R.string.month_money, fts, money(prefs.ftValueCents.toLong()), money(prefs.ftValueCents.toLong() * fts),
             )
-            gravity = Gravity.CENTER
-            textSize = 14f
-            setTextColor(activity.pc(R.color.text))
-            setPadding(0, dp(6), 0, 0)
-        })
+        }
+        lines.forEachIndexed { i, line ->
+            card.addView(TextView(activity).apply {
+                text = line
+                gravity = Gravity.CENTER
+                textSize = if (i == 0) 14f else 13f
+                setTextColor(activity.pc(if (i == 0) R.color.text else R.color.muted))
+                setPadding(0, dp(if (i == 0) 6 else 3), 0, 0)
+            })
+        }
 
         if (forShare) {
             card.addView(TextView(activity).apply {
@@ -200,14 +218,16 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
         val work = sched.isWorkDay(date)
         val ft = !work && date in sched.extra
         val skipped = (work || ft) && date in sched.skipped
+        val swap = ft && date in prefs.swaps.values
+        val holiday = Holidays.name(date) != null
         val bg: Int
         val fg: Int
         val label: String
         when {
             skipped -> { bg = R.color.skipped_soft; fg = R.color.skipped; label = activity.getString(R.string.label_skipped) }
-            ft -> { bg = R.color.ft; fg = R.color.on_ft; label = activity.getString(R.string.label_ft) }
+            ft -> { bg = R.color.ft; fg = R.color.on_ft; label = activity.getString(if (swap) R.string.label_swap else R.string.label_ft) }
             work -> { bg = R.color.accent; fg = R.color.on_accent; label = activity.getString(R.string.label_shift) }
-            else -> { bg = R.color.surface2; fg = R.color.muted; label = "" }
+            else -> { bg = R.color.surface2; fg = R.color.muted; label = if (holiday) activity.getString(R.string.label_holiday) else "" }
         }
 
         val inner = LinearLayout(activity).apply {
@@ -237,6 +257,11 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
         box.addView(inner, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
             setMargins(dp(3), dp(3), dp(3), dp(3))
         })
+        if (holiday) {
+            box.addView(TextView(activity).apply { text = "🎉"; textSize = 9f }, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END,
+            ).apply { setMargins(0, dp(4), dp(6), 0) })
+        }
         if (!forShare) {
             box.setOnClickListener { DayActions.show(activity, date) { render() } }
         }
@@ -287,6 +312,9 @@ class MonthPage(private val activity: Activity, private val root: LinearLayout) 
         isClickable = true
         setOnClickListener { onClick() }
     }
+
+    private fun money(cents: Long): String =
+        java.text.NumberFormat.getCurrencyInstance(java.util.Locale("pt", "BR")).format(cents / 100.0)
 
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
 }

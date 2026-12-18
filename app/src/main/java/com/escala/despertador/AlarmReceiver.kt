@@ -10,6 +10,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val prefs = Prefs(context)
         when (intent.getIntExtra(EXTRA_KIND, AlarmScheduler.KIND_ALARM)) {
             AlarmScheduler.KIND_REMIND -> Notifications.showReminder(context)
+            AlarmScheduler.KIND_LEAVE -> Notifications.showLeave(context)
             AlarmScheduler.KIND_CHECK -> {
                 prefs.checkAt = 0
                 Notifications.cancelCheck(context)

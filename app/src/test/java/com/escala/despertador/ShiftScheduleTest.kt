@@ -208,6 +208,43 @@ class ShiftScheduleTest {
         assertEquals(ref.atTime(22, 0), s.nextAlarm(ref.atTime(0, 0))!!.alarm)
     }
 
+    @Test
+    fun ftComHorarioProprio() {
+        val d = ref.plusDays(1) // folga
+        val s = day.copy(extra = setOf(d), extraTimes = mapOf(d to (LocalTime.of(22, 0) to LocalTime.of(20, 0))))
+        assertEquals(d.atTime(22, 0), s.shiftOn(d).start)
+        assertEquals(d.atTime(20, 0), s.shiftOn(d).alarm)
+        // Horário de FT não vale se o dia deixar de ser FT
+        val semFt = s.copy(extra = emptySet())
+        assertEquals(LocalTime.of(5, 30), semFt.timesOn(d).second)
+    }
+
+    @Test
+    fun avisoDeSair() {
+        // Plantão 07:00, alarme 05:30, sair 45 min antes = 06:15
+        val (at, shift) = day.nextLeave(ref.atTime(5, 0), 45)!!
+        assertEquals(ref.atTime(6, 15), at)
+        assertEquals(ref, shift.date)
+        // Depois das 06:15, o próximo é no plantão seguinte
+        assertEquals(ref.plusDays(2).atTime(6, 15), day.nextLeave(ref.atTime(6, 20), 45)!!.first)
+        // Se o aviso cairia antes do alarme, não avisa
+        assertEquals(null, day.nextLeave(ref.atTime(0, 0), 120)?.takeIf { it.second.date == ref })
+        // Plantão pulado não avisa
+        val pulado = day.copy(skipped = setOf(ref))
+        assertEquals(ref.plusDays(2), pulado.nextLeave(ref.atTime(5, 0), 45)!!.second.date)
+    }
+
+    @Test
+    fun feriados() {
+        assertEquals(LocalDate.of(2026, 4, 5), Holidays.easter(2026))
+        assertEquals(LocalDate.of(2027, 3, 28), Holidays.easter(2027))
+        assertEquals("Natal", Holidays.name(LocalDate.of(2026, 12, 25)))
+        assertEquals("Sexta-feira Santa", Holidays.name(LocalDate.of(2026, 4, 3)))
+        assertEquals("Carnaval", Holidays.name(LocalDate.of(2026, 2, 17)))
+        assertEquals("Corpus Christi", Holidays.name(LocalDate.of(2026, 6, 4)))
+        assertEquals(null, Holidays.name(LocalDate.of(2026, 12, 24)))
+    }
+
     private fun daysBetween(a: LocalDate, b: LocalDate) =
         java.time.temporal.ChronoUnit.DAYS.between(a, b).toInt()
 }

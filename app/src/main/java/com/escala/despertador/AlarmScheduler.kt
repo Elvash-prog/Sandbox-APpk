@@ -15,6 +15,7 @@ object AlarmScheduler {
     const val KIND_SNOOZE = 2
     const val KIND_CHECK = 4 // reforço: toca de novo se não confirmou que acordou
     const val KIND_REMIND = 5 // aviso na véspera
+    const val KIND_LEAVE = 6 // aviso de "hora de sair"
     private const val REQ_SHOW = 3
 
     fun canScheduleExact(context: Context): Boolean {
@@ -28,6 +29,8 @@ object AlarmScheduler {
         val am = context.getSystemService(AlarmManager::class.java)
         am.cancel(intent(context, KIND_ALARM))
         am.cancel(intent(context, KIND_REMIND))
+        am.cancel(intent(context, KIND_LEAVE))
+        Widget.updateAll(context)
 
         restorePending(context, prefs.snoozeAt, KIND_SNOOZE) { prefs.snoozeAt = 0 }
         restorePending(context, prefs.checkAt, KIND_CHECK) { prefs.checkAt = 0 }
@@ -39,6 +42,12 @@ object AlarmScheduler {
         if (prefs.remindEnabled) {
             sched.nextReminder(now, prefs.remindTime)?.let { (at, _) ->
                 setQuiet(context, millis(at), KIND_REMIND)
+            }
+        }
+
+        if (prefs.leaveMinutes > 0) {
+            sched.nextLeave(now, prefs.leaveMinutes.toLong())?.let { (at, _) ->
+                setQuiet(context, millis(at), KIND_LEAVE)
             }
         }
 
